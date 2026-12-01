@@ -1,20 +1,11 @@
 /**
- * MODULE: PHƯƠNG VỊ THEO TUỔI (pvtt.js)
+ * MODULE: PHƯƠNG VỊ THEO TUỔI (pvtt.js) — v2 (Tích hợp Quét Đa Năm Tự Động)
  * Chuẩn cổ pháp Hiệp Kỷ Biện Phương Thư — 60 Hoa Giáp
- * Chức năng:
- * 1. Trích xuất trường khí gốc 24 Sơn của Hoa Giáp bản mệnh (tuổi).
- * 2. Lọc Cát / Hung theo nguyên tắc chế hóa: Hung nặng loại tuyệt đối; Cát + Hung đan xen
- *    mà cát không địch nổi hung cũng loại bỏ (cancel) — chỉ giữ Cát Sơn / Cát Vị thuần khiết
- *    hoặc đủ lực áp đảo tiểu sát.
- * 3. Lọc tiếp Nguyệt biểu (12 tháng) trên niên biểu tuổi để tìm ra các tháng sạch hung, tụ cát.
- * 4. Giao thoa (đối chiếu chéo) với Năm hiện hành & Tháng dự kiến làm (ở form chính) để
- *    kết luận phương vị an toàn tuyệt đối cho bày biện phong thủy / Tu phương tiểu – trung sự.
  */
 
 (function () {
   "use strict";
 
-  // 24 Sơn chuẩn theo chiều kim đồng hồ từ Nhâm
   var SON_24 = [
     "Nhâm", "Tý", "Quý",
     "Sửu", "Cấn", "Dần",
@@ -39,7 +30,6 @@
 
   var THANG_NAMES = ["", "Giêng", "Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy", "Tám", "Chín", "Mười", "Một", "Chạp"];
 
-  // Quy đổi phương/quái/ngũ hành trong data về tập 24 Sơn
   var EXTRA_MAP = {
     "bắc": ["Nhâm", "Tý", "Quý"],
     "đông bắc": ["Sửu", "Cấn", "Dần"],
@@ -65,10 +55,6 @@
     "thổ": ["Sửu", "Thìn", "Mùi", "Tuất", "Cấn", "Khôn"]
   };
 
-  // Phân cấp Hung Sát theo cổ pháp Hiệp Kỷ Biện Phương Thư
-  // - DAI_HUNG (trọng số 100): Hung thần tối kỵ, không cát thần nào chế hóa nổi -> Loại bỏ 100%
-  // - TRUNG_HUNG (trọng số 5): Hung sát đáng gờm (Tu phương / Lập hướng hung trọng yếu)
-  // - TIEU_HUNG (trọng số 3): Tiểu sát lưu niên/lưu nguyệt
   var DAI_HUNG_KEYS = [
     "thái tuế", "tuế phá", "tam sát", "tọa sát hướng sát", "không vong", "phù thiên không vong",
     "niên khắc sơn gia", "âm phủ thái tuế", "tuần sơn la hầu",
@@ -83,7 +69,6 @@
     "bệnh phù", "kiếp sát", "tai sát", "nguyệt sát", "nguyệt hình", "nguyệt hại", "nguyệt yếm"
   ];
 
-  // Phân cấp Cát Thần theo lực chế hóa trong Hiệp Kỷ
   var DAI_CAT_KEYS = [
     "tuế đức", "tuế đức hợp", "tuế chi đức",
     "thiên đức", "thiên đức hợp", "nguyệt đức", "nguyệt đức hợp", "thiên đạo",
@@ -99,17 +84,12 @@
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
-  /**
-   * Kiểm tra một chuỗi dữ liệu trong Niên biểu có phủ lên `targetSon` không
-   * Hỗ trợ cả tên sơn trực tiếp, tên Bát Quái, 8 phương (Tây nam, Đông bắc...), biến thể "Tị" -> "Tỵ"
-   */
   function matchSonEnhanced(dataStr, targetSon) {
     if (!dataStr || !targetSon) return false;
     var raw = String(dataStr)
       .replace(/sơn\.?/gi, "")
       .replace(/Tị/g, "Tỵ");
 
-    // Bắt các cụm 2 chữ như "Tây nam", "Đông bắc", "Đông nam", "Tây bắc" trước
     var lower = raw.toLowerCase();
     var multiWords = ["tây nam", "đông bắc", "đông nam", "tây bắc"];
     for (var m = 0; m < multiWords.length; m++) {
@@ -153,22 +133,17 @@
     return 1;
   }
 
-  /**
-   * Trích xuất toàn bộ Cát & Hung ở TẦNG NĂM của 1 Sơn trên Niên biểu Hoa Giáp
-   */
   function extractYearSonProfile(d, son, nguyen) {
     var cats = [];
     var hungs = [];
     var k;
 
-    // 1. Cát thần cơ bản của năm
     for (k in (d.cat || {})) {
       if (matchSonEnhanced(d.cat[k], son)) {
         cats.push({ name: k, group: "Cát thần năm", weight: classifyCatWeight(k) });
       }
     }
 
-    // 2. Tam Nguyên Tử Bạch (theo Nguyên đang chọn)
     if (d.tamNguyenTuBach && d.tamNguyenTuBach[nguyen]) {
       var tb = d.tamNguyenTuBach[nguyen];
       for (k in tb) {
@@ -178,14 +153,12 @@
       }
     }
 
-    // 3. Cái Sơn Hoàng Đạo
     for (k in (d.caiSonHoangDao || {})) {
       if (matchSonEnhanced(d.caiSonHoangDao[k], son)) {
         cats.push({ name: "Hoàng Đạo: " + k, group: "Hoàng Đạo", weight: 1 });
       }
     }
 
-    // 4. Thông Thiên Khiếu
     for (k in (d.thongThienKhieu || {})) {
       if (norm(k).indexOf("12 cát sơn") !== -1) continue;
       if (matchSonEnhanced(d.thongThienKhieu[k], son)) {
@@ -193,7 +166,6 @@
       }
     }
 
-    // 5. Tấu Mã Lục Nhâm
     for (k in (d.tauMaLucNham || {})) {
       if (norm(k).indexOf("12 cát sơn") !== -1) continue;
       if (matchSonEnhanced(d.tauMaLucNham[k], son)) {
@@ -201,14 +173,12 @@
       }
     }
 
-    // 6. Tứ Lợi Tam Nguyên
     for (k in (d.tuLoiTamNguyen || {})) {
       if (matchSonEnhanced(d.tuLoiTamNguyen[k], son)) {
         cats.push({ name: k, group: "Tứ Lợi Tam Nguyên", weight: classifyCatWeight(k) });
       }
     }
 
-    // 7. Hung thần tầng Năm (Chung + Khai Sơn + Lập Hướng + Tu Phương)
     var h = d.hung || {};
     var hungGroups = [
       { key: "chung", label: "Hung chung" },
@@ -234,12 +204,11 @@
       }
     });
 
-    // 8. Đánh giá chế hóa Cát / Hung theo logic Hiệp Kỷ Biện Phương Thư
     var hasDaiHung = hungs.some(function (x) { return x.level === "DAI_HUNG"; });
     var catPower = cats.reduce(function (sum, c) { return sum + c.weight; }, 0);
     var hungPower = hungs.reduce(function (sum, x) { return sum + x.weight; }, 0);
 
-    var status = "CANCEL"; // Mặc định chặt chẽ
+    var status = "CANCEL";
     var verdictText = "";
 
     if (hungs.length === 0 && cats.length > 0) {
@@ -250,17 +219,16 @@
       verdictText = "Bình Hòa (Sạch hung sát năm, không phạm kỵ)";
     } else if (hasDaiHung) {
       status = "CANCEL";
-      verdictText = "LOẠI BỎ — Phạm Đại Hung Sát năm (Cát khí không thể chế hóa)";
+      verdictText = "LOẠI BỎ — Phạm Đại Hung Sát năm (" + hungs.filter(function (x) { return x.level === "DAI_HUNG"; }).map(function (x) { return x.name; }).join(", ") + ")";
     } else if (cats.length === 0) {
       status = "CANCEL";
-      verdictText = "LOẠI BỎ — Thuần Hung (Chỉ có hung sát, không có cát thần chế giải)";
+      verdictText = "LOẠI BỎ — Thuần Hung (" + hungs.map(function (x) { return x.name; }).join(", ") + ")";
     } else if (catPower >= hungPower * 1.5 && cats.some(function (c) { return c.weight >= 2; })) {
-      // Cát đan xen tiểu/trung hung: chỉ giữ khi có Đại Cát (Quý nhân/Đức/Tử Bạch...) và lực cát vượt trội rõ rệt
       status = "CAT_CHE_HUNG";
       verdictText = "Cát Chế Hung (Có tiểu/trung sát nhưng Đại Cát hội tụ đủ lực áp chế)";
     } else {
       status = "CANCEL";
-      verdictText = "LOẠI BỎ — Cát Hung đan xen nhưng Cát khí không địch nổi Hung sát đi kèm";
+      verdictText = "LOẠI BỎ — Cát Hung đan xen nhưng Cát không địch nổi Hung (" + hungs.map(function (x) { return x.name; }).join(", ") + ")";
     }
 
     return {
@@ -276,9 +244,6 @@
     };
   }
 
-  /**
-   * Trích xuất Cát & Hung ở TẦNG THÁNG (1..12) của 1 Sơn trên Niên biểu
-   */
   function extractMonthSonProfile(d, son, monthIdx1Based) {
     var idx = monthIdx1Based - 1;
     var cats = [];
@@ -318,8 +283,6 @@
     var catPower = cats.reduce(function (s, c) { return s + c.weight; }, 0);
     var hungPower = hungs.reduce(function (s, x) { return s + x.weight; }, 0);
 
-    // Tại tầng tháng: nếu dính Đại Hung hoặc không có cát mà có hung -> loại
-    // Nếu có hung nhẹ nhưng Đại Cát tháng (Thiên/Nguyệt Đức, Tử Bạch) vượt trội -> cho phép cân nhắc
     var clean = false;
     var note = "";
     if (hungs.length === 0) {
@@ -343,9 +306,6 @@
     };
   }
 
-  /**
-   * Phân tích toàn diện 24 Sơn cho một Hoa Giáp (tuổi)
-   */
   function analyzeHoaGiapFull(d, nguyen) {
     var allSons = SON_24.map(function (son) {
       var yearProf = extractYearSonProfile(d, son, nguyen);
@@ -371,6 +331,67 @@
     };
   }
 
+  /**
+   * Tìm data Niên biểu trong yearData theo tên Can Chi (vd: "Bính Ngọ", "Đinh Mùi")
+   */
+  function findYearDataByCanChi(yd, canChiName) {
+    var keys = Object.keys(yd);
+    for (var i = 0; i < keys.length; i++) {
+      if (yd[keys[i]] && yd[keys[i]].name === canChiName) {
+        return yd[keys[i]];
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Quét đa năm cho các Cát Sơn của bản mệnh (từ năm bắt đầu qua `spanYears` năm tiếp theo)
+   */
+  function scanMultiYearsForUsableSons(yd, usableSons, startYear, spanYears, nguyen) {
+    var results = [];
+    if (!usableSons || !usableSons.length || typeof window.TraCuuApp.getYearCanChi !== "function") {
+      return results;
+    }
+
+    for (var offset = 0; offset < spanYears; offset++) {
+      var yr = startYear + offset;
+      var cc = window.TraCuuApp.getYearCanChi(yr);
+      var dYr = findYearDataByCanChi(yd, cc);
+
+      var yearRow = {
+        year: yr,
+        canChi: cc,
+        hasData: !!(dYr && dYr.status !== "input here"),
+        sonChecks: []
+      };
+
+      if (yearRow.hasData) {
+        usableSons.forEach(function (uSon) {
+          var yrProf = extractYearSonProfile(dYr, uSon.son, nguyen);
+          var cleanMonths = [];
+          for (var m = 1; m <= 12; m++) {
+            var mp = extractMonthSonProfile(dYr, uSon.son, m);
+            if (mp.clean) cleanMonths.push(mp);
+          }
+          yearRow.sonChecks.push({
+            son: uSon.son,
+            phuong: uSon.phuong,
+            yearUsable: yrProf.usable,
+            yearVerdict: yrProf.verdictText,
+            yearHungs: yrProf.hungs,
+            yearCats: yrProf.cats,
+            cleanMonths: cleanMonths,
+            finalOk: yrProf.usable && cleanMonths.length > 0
+          });
+        });
+      }
+
+      results.push(yearRow);
+    }
+
+    return results;
+  }
+
   // ====================== GIAO DIỆN & TƯƠNG TÁC ======================
   function injectStyles() {
     if (document.getElementById("pvtt-style")) return;
@@ -385,11 +406,14 @@
       ".pvtt-son-box.warn-ok{border-left:5px solid #d97706;background:#fffbeb}" +
       ".pvtt-son-box.bad{border-left:5px solid #be123c;background:#fff1f2;opacity:.92}" +
       ".pvtt-son-head{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:.98rem;margin-bottom:6px}" +
-      ".pvtt-cross-box{margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc}" +
+      ".pvtt-cross-box{margin-top:10px;padding:12px 14px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc}" +
       ".pvtt-cross-box.pass{border:2px solid #16a34a;background:#f0fdf4}" +
       ".pvtt-cross-box.fail{border:2px solid #be123c;background:#fff1f2}" +
+      ".pvtt-yr-row{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-top:8px;background:#fff}" +
+      ".pvtt-yr-row.pass{border-left:5px solid #16a34a;background:#f0fdf4}" +
+      ".pvtt-yr-row.fail{border-left:5px solid #be123c;background:#fff1f2}" +
       "@media (prefers-color-scheme:dark){" +
-      ".pvtt-son-box{background:#23264d}.pvtt-son-box.ok{background:#163024}.pvtt-son-box.warn-ok{background:#332917}.pvtt-son-box.bad{background:#381824}" +
+      ".pvtt-son-box,.pvtt-yr-row{background:#23264d}.pvtt-son-box.ok,.pvtt-yr-row.pass{background:#163024}.pvtt-son-box.warn-ok{background:#332917}.pvtt-son-box.bad,.pvtt-yr-row.fail{background:#381824}" +
       ".pvtt-cross-box{background:#23264d;border-color:#3b3f75}.pvtt-cross-box.pass{background:#153324}.pvtt-cross-box.fail{background:#3b1824}" +
       "}";
     document.head.appendChild(st);
@@ -402,31 +426,33 @@
     var anchor = document.getElementById("analysisResult");
     if (!anchor || !anchor.parentNode) return;
 
+    var curYrDefault = new Date().getFullYear();
     var card = document.createElement("div");
     card.id = "pvttModuleCard";
     card.className = "card pvtt-card";
     card.innerHTML =
       '<h2>Phương Vị Theo Tuổi (Hoa Giáp Bản Mệnh — Hiệp Kỷ Biện Phương Thư)</h2>' +
-      '<p class="note">Tra cứu trường khí 24 Sơn gốc theo Niên biểu năm sinh để loại bỏ sơn hung/cát không địch nổi hung, tìm Cát Sơn + Tháng Cát theo tuổi, và đối chiếu chéo với Năm/Tháng/Sơn hiện hành đang chọn ở form trên.</p>' +
+      '<p class="note">Lọc 24 Sơn gốc theo Hoa Giáp bản mệnh (loại bỏ sơn hung hoặc cát không địch nổi hung), sau đó tự động quét qua Năm hiện hành &amp; các năm kế tiếp để tìm ra tháng sạch hung trên cả niên biểu năm lẫn nguyệt biểu.</p>' +
       '<div class="row">' +
         '<div class="form-group">' +
-          '<label for="pvttBirthYearInput">Nhập Năm Sinh Dương Lịch (tùy chọn):</label>' +
-          '<input type="number" id="pvttBirthYearInput" placeholder="Ví dụ: 1992" min="1900" max="2100" inputmode="numeric">' +
+          '<label for="pvttBirthYearInput">1. Năm Sinh Dương Lịch (tùy chọn):</label>' +
+          '<input type="number" id="pvttBirthYearInput" placeholder="Ví dụ: 1956, 1992, 2016" min="1900" max="2100" inputmode="numeric">' +
         '</div>' +
         '<div class="form-group">' +
-          '<label for="pvttHoaGiapSelect">Hoặc Chọn Niên Biểu Tuổi (60 Hoa Giáp):</label>' +
+          '<label for="pvttHoaGiapSelect">2. Niên Biểu Tuổi (60 Hoa Giáp):</label>' +
           '<select id="pvttHoaGiapSelect"></select>' +
         '</div>' +
-        '<button type="button" id="pvttRunBtn" style="background:linear-gradient(135deg,#0f766e,#0d9488);">🧭 Lọc Phương Vị Theo Tuổi &amp; Đối Chiếu</button>' +
+        '<div class="form-group" style="flex:0 1 160px;">' +
+          '<label for="pvttStartYearInput">3. Quét từ năm DL:</label>' +
+          '<input type="number" id="pvttStartYearInput" value="' + curYrDefault + '" min="1900" max="2100" inputmode="numeric">' +
+        '</div>' +
+        '<button type="button" id="pvttRunBtn" style="background:linear-gradient(135deg,#0f766e,#0d9488);">🧭 Lọc Phương Vị Theo Tuổi &amp; Quét Năm Làm</button>' +
       '</div>' +
       '<div id="pvttResultContainer" style="margin-top:12px;"></div>';
 
     anchor.parentNode.insertBefore(card, anchor.nextSibling);
-
-    // Đồng bộ danh sách 60 Hoa Giáp từ yearData
     populatePvttDropdown();
 
-    // Khi nhập năm sinh DL -> tự động chọn đúng Hoa Giáp tương ứng
     var birthInput = document.getElementById("pvttBirthYearInput");
     birthInput.addEventListener("input", function () {
       var y = parseInt(this.value, 10);
@@ -474,9 +500,8 @@
     }
 
     var nguyen = (document.getElementById("nguyenSelect") && document.getElementById("nguyenSelect").value) || "Hạ";
+    var startYear = parseInt(document.getElementById("pvttStartYearInput").value, 10) || new Date().getFullYear();
     var report = analyzeHoaGiapFull(dTuoi, nguyen);
-
-    // Lưu kết quả ra biến toàn cục để các module khác có thể đọc
     window.PVTT_LAST_REPORT = report;
 
     var html = '<div class="ratio">' +
@@ -486,7 +511,49 @@
       '<span class="warning">⛔ Số Sơn Hung / Cát không địch nổi Hung (đã loại): ' + report.canceledSons.length + ' / 24 sơn</span>' +
       '</div>';
 
-    // PHẦN A: ĐỐI CHIẾU CHÉO VỚI THỜI ĐIỂM & SƠN/PHƯƠNG ĐANG CHỌN Ở FORM TRÊN
+    // PHẦN 1: TỰ ĐỘNG QUÉT CÁC CÁT SƠN CỦA TUỔI QUA NĂM HIỆN HÀNH & 5 NĂM KẾ TIẾP
+    html += '<h3 style="margin-top:14px;">1. Quét Tự Động Cát Sơn Của Tuổi ' + esc(report.hoaGiap) + ' Qua Năm ' + startYear + ' &amp; Các Năm Kế Tiếp</h3>';
+    if (!report.usableSons.length) {
+      html += '<div class="empty-notice">Hoa Giáp này không có sơn nào đạt chuẩn thuần cát nên không thể quét năm thi công.</div>';
+    } else {
+      var multiScan = scanMultiYearsForUsableSons(yd, report.usableSons, startYear, 6, nguyen);
+      multiScan.forEach(function (yrItem) {
+        if (!yrItem.hasData) {
+          html += '<div class="pvtt-yr-row" style="opacity:.75;"><strong>Năm ' + yrItem.year + ' (' + esc(yrItem.canChi) + '):</strong> <span class="note">Chưa nạp dữ liệu niên biểu năm này.</span></div>';
+          return;
+        }
+        yrItem.sonChecks.forEach(function (sc) {
+          var rowCls = sc.finalOk ? "pass" : "fail";
+          var statusBadge = sc.finalOk
+            ? '<span class="good">✅ DÙNG ĐƯỢC — TÌM THẤY THÁNG SẠCH HUNG</span>'
+            : '<span class="warning">⛔ KHÔNG DÙNG ĐƯỢC NĂM NÀY — GÁC QUA NĂM SAU</span>';
+
+          html += '<div class="pvtt-yr-row ' + rowCls + '">' +
+            '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-weight:700;margin-bottom:4px;">' +
+              '<span>Năm ' + yrItem.year + ' (' + esc(yrItem.canChi) + ') — Xét Sơn ' + esc(sc.son) + ' (' + esc(sc.phuong) + ')</span>' +
+              statusBadge +
+            '</div>' +
+            '<div style="font-size:.86rem;">• <strong>Tổng thể tầng Năm ' + esc(yrItem.canChi) + ' tại sơn ' + esc(sc.son) + ':</strong> ' +
+              (sc.yearUsable ? '<span class="good">' + esc(sc.yearVerdict) + '</span>' : '<span class="warning">' + esc(sc.yearVerdict) + '</span>') +
+            '</div>';
+
+          if (sc.yearUsable) {
+            if (sc.cleanMonths.length > 0) {
+              var mHtml = sc.cleanMonths.map(function (m) {
+                var cStr = m.cats.map(function (c) { return c.name; }).join(", ");
+                return '<span class="tag tag-cat" title="' + esc(cStr || "Sạch hung") + '">Tháng ' + esc(m.thangName) + (m.cats.length ? ' (' + m.cats.length + ' cát)' : '') + '</span>';
+              }).join("");
+              html += '<div style="font-size:.86rem;margin-top:4px;">• <strong>Nguyệt biểu năm ' + esc(yrItem.canChi) + ' — Các tháng sơn ' + esc(sc.son) + ' sạch hung:</strong> ' + mHtml + '</div>';
+            } else {
+              html += '<div style="font-size:.86rem;margin-top:4px;color:#be123c;">• <strong>Nguyệt biểu năm ' + esc(yrItem.canChi) + ':</strong> Tổng thể năm sạch nhưng cả 12 tháng đều phạm hung sát tháng tại sơn ' + esc(sc.son) + ' → Không làm năm này.</div>';
+            }
+          }
+          html += '</div>';
+        });
+      });
+    }
+
+    // PHẦN 2: ĐỐI CHIẾU CHÉO VỚI LỰA CHỌN CỤ THỂ TRÊN FORM CHÍNH (NẾU NGƯỜI DÙNG ĐANG CHỌN)
     var curYearKey = document.getElementById("yearSelect") ? document.getElementById("yearSelect").value : "";
     var curHuong = document.getElementById("huongSelect") ? document.getElementById("huongSelect").value : "";
     var curThang = document.getElementById("thangSelect") ? (parseInt(document.getElementById("thangSelect").value, 10) || 0) : 0;
@@ -494,7 +561,7 @@
 
     if (curHuong && dCur && dCur.status !== "input here") {
       var targetSons = window.TraCuuApp.getSons(curHuong);
-      html += '<h3 style="margin-top:12px;">1. Đối Chiếu Chéo: Thời Thế (' + esc(dCur.name) + (curThang > 0 ? ' — Tháng ' + THANG_NAMES[curThang] : '') + ') × Bản Mệnh (' + esc(report.hoaGiap) + ') tại [' + esc(curHuong) + ']</h3>';
+      html += '<h3 style="margin-top:16px;">2. Đối Chiếu Trực Tiếp Lựa Chọn Ở Form Trên: Năm ' + esc(dCur.name) + (curThang > 0 ? ' — Tháng ' + THANG_NAMES[curThang] : '') + ' tại [' + esc(curHuong) + ']</h3>';
 
       targetSons.forEach(function (son) {
         var profTuoi = report.allSons.find(function (s) { return s.son === son; });
@@ -503,42 +570,28 @@
         var profTuoiMonth = curThang > 0 ? extractMonthSonProfile(dTuoi, son, curThang) : null;
 
         var okThoi = profCurYear.usable && (!profCurMonth || profCurMonth.clean);
-        var okMenh = profTuoi.usable && (!profTuoiMonth || profTuoiMonth.clean);
+        var okMenh = profTuoi.usable;
         var allPass = okThoi && okMenh;
 
-        html += '<div class="pvtt-cross-box ' + (allPass ? 'pass' : 'fail') + '">';
-        html += '<div style="font-size:1.02rem;font-weight:800;margin-bottom:6px;">Sơn ' + esc(son) + ' (' + esc(SON_TO_PHUONG[son]) + '): ' +
-          (allPass
-            ? '<span class="good">✅ ĐẠT CHUẨN CỔ PHÁP — CÓ THỂ TIẾN HÀNH BÀY BIỆN / TU PHƯƠNG</span>'
-            : '<span class="warning">⛔ KHÔNG NÊN TIẾN HÀNH (HỦY BỎ)</span>') +
-          '</div>';
-
-        // Chi tiết lớp 1: Thời thế
-        html += '<p>• <strong>Lớp 1 — Thời thế (' + esc(dCur.name) + (curThang > 0 ? ', Tháng ' + THANG_NAMES[curThang] : '') + '):</strong> ' +
-          (okThoi ? '<span class="good">Sạch hung</span>' : '<span class="warning">Phạm hung</span>') +
-          ' — Năm: ' + esc(profCurYear.verdictText) +
-          (profCurMonth ? ' | Tháng ' + THANG_NAMES[curThang] + ': ' + esc(profCurMonth.note) : '') + '</p>';
-
-        // Chi tiết lớp 2: Bản mệnh
-        html += '<p>• <strong>Lớp 2 — Bản mệnh tuổi ' + esc(report.hoaGiap) + ':</strong> ' +
-          (okMenh ? '<span class="good">Hợp mệnh</span>' : '<span class="warning">Kỵ mệnh</span>') +
-          ' — Gốc niên biểu tuổi: ' + esc(profTuoi.verdictText) +
-          (profTuoiMonth ? ' | Nguyệt biểu tuổi tháng ' + THANG_NAMES[curThang] + ': ' + esc(profTuoiMonth.note) : '') + '</p>';
-
-        if (okThoi && !okMenh) {
-          html += '<p class="warning" style="margin-top:4px;">⚠️ Cảnh báo cổ pháp: Sơn ' + esc(son) + ' tuy tốt ở năm/tháng hiện hành, nhưng bản chất Niên biểu tuổi ' + esc(report.hoaGiap) + ' lại phạm hung tại sơn này → Không bày biện vật phẩm phong thủy tại đây!</p>';
-        }
-        html += '</div>';
+        html += '<div class="pvtt-cross-box ' + (allPass ? 'pass' : 'fail') + '">' +
+          '<div style="font-size:1rem;font-weight:800;margin-bottom:6px;">Sơn ' + esc(son) + ' (' + esc(SON_TO_PHUONG[son]) + '): ' +
+            (allPass
+              ? '<span class="good">✅ ĐẠT CHUẨN CỔ PHÁP — CÓ THỂ TIẾN HÀNH (Hồ cá / Thác nước / Phong thủy luân)</span>'
+              : '<span class="warning">⛔ KHÔNG ĐẠT — HỦY BỎ HOẶC DỜI SANG NĂM/THÁNG KHÁC</span>') +
+          '</div>' +
+          '<p>• <strong>Bản mệnh tuổi ' + esc(report.hoaGiap) + ':</strong> ' + (okMenh ? '<span class="good">Hợp mệnh (' + esc(profTuoi.verdictText) + ')</span>' : '<span class="warning">Kỵ mệnh (' + esc(profTuoi.verdictText) + ')</span>') +
+            (profTuoiMonth ? ' | <em>Tham khảo nguyệt biểu tuổi T.' + THANG_NAMES[curThang] + ': ' + esc(profTuoiMonth.note) + '</em>' : '') + '</p>' +
+          '<p>• <strong>Thời thế năm ' + esc(dCur.name) + (curThang > 0 ? ', Tháng ' + THANG_NAMES[curThang] : '') + ':</strong> ' +
+            (okThoi ? '<span class="good">Sạch hung</span>' : '<span class="warning">Phạm hung</span>') +
+            ' — Năm: ' + esc(profCurYear.verdictText) +
+            (profCurMonth ? ' | Tháng ' + THANG_NAMES[curThang] + ': ' + esc(profCurMonth.note) : '') + '</p>' +
+        '</div>';
       });
-    } else {
-      html += '<div class="nien-khac-banner">ℹ️ Mẹo: Nếu bạn chọn thêm <strong>Năm hiện hành (mục 1)</strong>, <strong>Phương/Sơn (mục 2)</strong> và <strong>Tháng Âm (mục 3)</strong> ở form phía trên rồi bấm lại nút này, hệ thống sẽ đối chiếu chéo tự động giữa Thời Thế và Tuổi Bản Mệnh.</div>';
     }
 
-    // PHẦN B: DANH SÁCH CÁC CÁT SƠN & THÁNG CÁT CỦA TUỔI BẢN MỆNH
-    html += '<h3 style="margin-top:16px;">2. Các Cát Sơn Dùng Được Cho Tuổi ' + esc(report.hoaGiap) + ' &amp; Các Tháng Sạch Hung Trong Nguyệt Biểu (' + report.usableSons.length + ' Sơn)</h3>';
-    if (!report.usableSons.length) {
-      html += '<div class="empty-notice">Không tìm thấy sơn nào đạt chuẩn thuần cát cho Hoa Giáp này.</div>';
-    } else {
+    // PHẦN 3: HỒ SƠ CHI TIẾT 24 SƠN CỦA BẢN MỆNH
+    html += '<h3 style="margin-top:16px;">3. Hồ Sơ Gốc 24 Sơn Của Tuổi ' + esc(report.hoaGiap) + ' (Cát Sơn Dùng Được: ' + report.usableSons.length + ' / Loại Bỏ: ' + report.canceledSons.length + ')</h3>';
+    if (report.usableSons.length) {
       html += '<div class="pvtt-grid">';
       report.usableSons.forEach(function (s) {
         var boxCls = s.status === "CAT_CHE_HUNG" ? "warn-ok" : "ok";
@@ -548,26 +601,23 @@
 
         var monthTags = s.goodMonths.length
           ? s.goodMonths.map(function (m) {
-              var catNames = m.cats.map(function (c) { return c.name; }).join(", ");
-              return '<span class="tag tag-cat" title="' + esc(catNames || "Sạch hung") + '">T.' + esc(m.thangName) + (m.cats.length ? ' (' + m.cats.length + ' cát)' : '') + '</span>';
+              return '<span class="tag tag-cat">T.' + esc(m.thangName) + '</span>';
             }).join("")
-          : '<span class="warning">Không có tháng nào sạch hung</span>';
+          : '<span class="warning">Không có</span>';
 
         html += '<div class="pvtt-son-box ' + boxCls + '">' +
           '<div class="pvtt-son-head"><span>Sơn ' + esc(s.son) + ' (' + esc(s.phuong) + ')</span>' + badge + '</div>' +
           '<div style="font-size:.82rem;margin-bottom:4px;"><strong>Cát khí năm:</strong> ' +
-            (s.cats.length ? s.cats.map(function (c) { return esc(c.name); }).join(", ") : "<em>Không có (Bình hòa sạch sát)</em>") +
+            (s.cats.length ? s.cats.map(function (c) { return esc(c.name); }).join(", ") : "<em>Bình hòa sạch sát</em>") +
           '</div>' +
           (s.hungs.length ? '<div style="font-size:.82rem;margin-bottom:4px;color:#b45309;"><strong>Tiểu sát đi kèm (đã bị chế):</strong> ' + s.hungs.map(function (x) { return esc(x.name); }).join(", ") + '</div>' : '') +
-          '<div style="font-size:.82rem;margin-top:6px;"><strong>Tháng cát (sạch hung nguyệt biểu):</strong><br>' + monthTags + '</div>' +
+          '<div style="font-size:.82rem;margin-top:6px;"><strong>Tháng cát trên nguyệt biểu tuổi:</strong> ' + monthTags + '</div>' +
         '</div>';
       });
       html += '</div>';
     }
 
-    // PHẦN C: CÁC SƠN BỊ LOẠI BỎ (HUNG HOẶC CÁT KHÔNG ĐỊCH NỔI HUNG)
-    html += '<h3 style="margin-top:16px;">3. Các Sơn Bị Loại Bỏ (Hung 100% hoặc Cát Không Địch Nổi Hung — ' + report.canceledSons.length + ' Sơn)</h3>';
-    html += '<div class="pvtt-grid">';
+    html += '<details style="margin-top:12px;"><summary style="cursor:pointer;font-weight:700;color:var(--hung);">Xem danh sách ' + report.canceledSons.length + ' Sơn bị loại bỏ của tuổi ' + esc(report.hoaGiap) + '</summary><div class="pvtt-grid">';
     report.canceledSons.forEach(function (s) {
       html += '<div class="pvtt-son-box bad">' +
         '<div class="pvtt-son-head"><span>⛔ Sơn ' + esc(s.son) + ' (' + esc(s.phuong) + ')</span><span class="tag tag-hung">Loại bỏ</span></div>' +
@@ -577,12 +627,11 @@
         (s.cats.length ? '<div style="font-size:.8rem;margin-top:4px;color:#475569;"><strong>Cát đi kèm (không địch nổi):</strong> ' + s.cats.map(function (c) { return esc(c.name); }).join(", ") + '</div>' : '') +
       '</div>';
     });
-    html += '</div>';
+    html += '</div></details>';
 
     out.innerHTML = html;
   }
 
-  // Khởi chạy khi dữ liệu Niên biểu sẵn sàng
   if (window.TraCuuApp && window.TraCuuApp.ready) {
     renderUI();
   } else {
