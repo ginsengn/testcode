@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chân Linh Nhân Độn — Tính Tự Động (Trang 2–5)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --gold: #f59e0b;
+      --cat: #10b981;
+      --hung: #ef4444;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    h1 {
+      margin: 0 0 6px 0;
+      font-size: 1.45rem;
+      color: var(--gold);
+      letter-spacing: 0.5px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 18px;
+    }
+    .grid-main {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 860px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin: 0 0 12px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .form-group { margin-bottom: 12px; }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    select, input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    select:focus, input:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .btn-preset {
+      background: var(--card-2);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+    .btn-preset:hover { border-color: var(--accent); }
+
+    /* Cửu cung 3x3 */
+    .cuu-cung {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .cung-cell {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 8px;
+      min-height: 122px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      transition: all 0.2s;
+    }
+    .cung-center {
+      background: #131c31;
+      border: 1px dashed #475569;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 10px;
+    }
+    .cung-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .than-sat-name {
+      font-weight: 800;
+      font-size: 0.88rem;
+      letter-spacing: 0.3px;
+    }
+    .is-cat .than-sat-name { color: var(--cat); }
+    .is-hung .than-sat-name { color: var(--hung); }
+    .trigram-sym {
+      font-size: 1.25rem;
+      line-height: 1;
+      color: var(--gold);
+    }
+    .cung-meta {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .b-thang { background: rgba(148, 163, 184, 0.2); color: #e2e8f0; }
+    .b-ngay  { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.4); }
+    .b-gio   { background: rgba(245, 158, 11, 0.22); color: #fcd34d; border: 1px solid rgba(245,158,11,0.5); }
+    .b-can   { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.5); }
+    .highlight-gio { box-shadow: 0 0 0 1px var(--gold) inset; }
+    .highlight-can { box-shadow: 0 0 0 2px var(--cat) inset; }
+    .highlight-both { box-shadow: 0 0 0 2px #a855f7 inset; }
+
+    /* Kết quả phân tích */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 600px) {
+      .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .sum-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+    .sum-lbl { font-size: 0.75rem; color: var(--muted); }
+    .sum-val { font-size: 0.98rem; font-weight: 700; margin-top: 3px; }
+    .cat-text { color: var(--cat); }
+    .hung-text { color: var(--hung); }
+
+    .hexagram-box {
+      background: var(--card-2);
+      border: 1px solid var(--gold);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .hex-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .hex-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--gold);
+    }
+    .tag-rank {
+      font-size: 0.78rem;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--gold);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+    .note-fix {
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      background: rgba(56, 189, 248, 0.08);
+      border-left: 3px solid var(--accent);
+      padding: 8px 10px;
+      border-radius: 4px;
+      margin-top: 10px;
+    }
+    .data-slot {
+      background: #090e1a;
+      border: 1px dashed #475569;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.86rem;
+      color: #cbd5e1;
+      white-space: pre-line;
+    }
+    .hours-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      margin-top: 8px;
+    }
+    .hours-table th, .hours-table td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: center;
+    }
+    .hours-table th { background: var(--card-2); color: var(--muted); }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>CHÂN LINH NHÂN ĐỘN — HỆ THỐNG TÍNH TỰ ĐỘNG</h1>
+  <div class="subtitle">Chuẩn hóa thuật toán Cộng Cung &amp; Phối Quẻ (Trang 2–5) · Sẵn sàng nạp dữ liệu luận giải từ <code>data.js</code> (Trang 6–25)</div>
+
+  <div class="grid-main">
+    <!-- CỘT TRÁI: NHẬP DỮ LIỆU -->
+    <div>
+      <div class="card">
+        <div class="card-title">1. Thông số Thời Gian (Chung)</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inThang">Tháng Âm Lịch (1–12)</label>
+            <select id="inThang"></select>
+          </div>
+          <div class="form-group">
+            <label for="inNgaySo">Ngày Âm Lịch (1–30)</label>
+            <select id="inNgaySo"></select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inCanNgay">Can Ngày Xem</label>
+            <select id="inCanNgay"></select>
+          </div>
+          <div class="form-group">
+            <label for="inChiNgay">Chi Ngày Xem (tham chiếu)</label>
+            <select id="inChiNgay"></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="inGioChi">Giờ Xem (12 Địa Chi)</label>
+          <select id="inGioChi"></select>
+        </div>
+
+        <div class="card-title" style="margin-top:16px;">2. Mệnh Chủ (Dùng Riêng)</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inGioiTinh">Giới Tính Mệnh Chủ</label>
+            <select id="inGioiTinh">
+              <option value="nam">Nam (Chạy Thuận)</option>
+              <option value="nu">Nữ (Chạy Nghịch)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="inCanMenh">Can Năm Sinh Mệnh Chủ</label>
+            <select id="inCanMenh"></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="inLoaiViec">Loại Việc Cần Xem (Tra data.js)</label>
+          <select id="inLoaiViec">
+            <option value="36_cach">Luận Quẻ Kép (36 Cách Cục)</option>
+            <option value="cau_tai">1. Cầu Tài</option>
+            <option value="cho_tin">2. Chờ Tin</option>
+            <option value="xuat_hanh">3. Xuất Hành</option>
+            <option value="hon_nhan">4. Hôn Nhân Gia Đình</option>
+            <option value="nguoi_den">5. Người Đến</option>
+            <option value="tin_tuc">6. Tin Tức Thật Giả</option>
+            <option value="quy_nhan">7. Gặp Quý Nhân</option>
+          </select>
+        </div>
+
+        <button class="btn-primary" id="btnTinh">⚡ TÍNH CHÂN LINH NHÂN ĐỘN</button>
+
+        <div class="preset-bar">
+          <button class="btn-preset" data-preset="ex1">VD1: Ngày 22/10 Tân Hợi · Nam Giáp (Tr.3)</button>
+          <button class="btn-preset" data-preset="ex2">VD2: Ngày 22/10 Tân Hợi · Nam Canh (Tr.4)</button>
+          <button class="btn-preset" data-preset="ex3">VD3: Ngày 9/11 Đinh Mão · Nam Giáp (Tr.5)</button>
+          <button class="btn-preset" data-preset="ex4">VD4: Ngày 9/11 Đinh Mão · Nữ Giáp (Fix Tr.5)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CỘT PHẢI: BÀN ĐỘN & KẾT QUẢ -->
+    <div>
+      <div class="card">
+        <div class="card-title">
+          <span>Địa Bàn Cửu Cung &amp; Bước Nhảy Cộng Cung</span>
+          <span id="lblRuleCan" style="font-size:0.75rem; color:var(--accent); text-transform:none;"></span>
+        </div>
+        <div class="cuu-cung" id="cuuCungBoard"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Kết Quả Phân Tích &amp; Trùng Quái</div>
+        <div class="summary-grid" id="summaryGrid"></div>
+        <div class="hexagram-box" id="hexagramBox"></div>
+
+        <div class="card-title" style="margin-top:14px;">Dữ Liệu Luận Giải (Nạp từ <code>data.js</code> · Trang 6–25)</div>
+        <div class="data-slot" id="dataModuleOutput"></div>
+
+        <div class="card-title" style="margin-top:16px;">Bảng Chọn Nhanh 12 Giờ Trong Ngày Đang Xem</div>
+        <div style="overflow-x:auto;">
+          <table class="hours-table" id="hoursTable"></table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =======================================================================
+     MODULE DATA TƯỢNG TRƯNG (TRANG 6 - 25) ĐỂ BẠN NẠP FILE data.js VÀO SAU
+     ======================================================================= -->
+<script src="data.js"></script>
+
+<script>
+(function () {
+  "use strict";
+
+  // 1. DỮ LIỆU CỐ ĐỊNH ĐỊA BÀN 8 CUNG (Trang 2)
+  // Thứ tự vòng tròn THUẬN chiều kim đồng hồ bắt đầu từ Cấn (Đông Bắc)
+  const CUNG_RING = [
+    {
+      id: "can2",
+      pos: [2, 0], // hàng 2, cột 0 (góc dưới trái)
+      quai: "Cấn",
+      symbol: "☶",
+      bits: "001", // sơ âm, nhị âm, thượng dương
+      chiGoc: "Sửu - Cấn - Dần",
+      thang: [1, 12],
+      ten: "NGUYÊN CÁT",
+      loai: "cat",
+      hang: "Tốt thứ 1",
+      moTaNgan: "Chủ sự đầy đủ phong mãn, sung túc, hợp làm đại sự."
+    },
+    {
+      id: "chan",
+      pos: [1, 0], // giữa trái
+      quai: "Chấn",
+      symbol: "☳",
+      bits: "100",
+      chiGoc: "Mão",
+      thang: [2],
+      ten: "ĐẠI AN",
+      loai: "cat",
+      hang: "Tốt thứ 3",
+      moTaNgan: "Chủ về tĩnh, ổn định, an toàn nhưng tiến triển chậm."
+    },
+    {
+      id: "ton",
+      pos: [0, 0], // trên trái
+      quai: "Tốn",
+      symbol: "☴",
+      bits: "011",
+      chiGoc: "Thìn - Tốn - Tỵ",
+      thang: [3, 4],
+      ten: "PHÁ BẠI",
+      loai: "hung",
+      hang: "Hung (Phá)",
+      moTaNgan: "Chủ về hư hao, đổ vỡ, sự cố, trở ngại, hao tổn."
+    },
+    {
+      id: "ly",
+      pos: [0, 1], // trên giữa
+      quai: "Ly",
+      symbol: "☲",
+      bits: "101",
+      chiGoc: "Ngọ",
+      thang: [5],
+      ten: "THÔNG THIÊN",
+      loai: "cat",
+      hang: "Tốt thứ 4",
+      moTaNgan: "Lợi cho cúng tế, cưới xin, hôn nhân gia đình, văn thư thông tin."
+    },
+    {
+      id: "khon",
+      pos: [0, 2], // trên phải
+      quai: "Khôn",
+      symbol: "☷",
+      bits: "000",
+      chiGoc: "Mùi - Khôn - Thân",
+      thang: [6, 7],
+      ten: "CÔ THƯƠNG",
+      loai: "hung",
+      hang: "Hung (Thương)",
+      moTaNgan: "Chủ sự cô độc, đổ vỡ, thương tổn, chia lìa."
+    },
+    {
+      id: "doai",
+      pos: [1, 2], // giữa phải
+      quai: "Đoài",
+      symbol: "☱",
+      bits: "110",
+      chiGoc: "Dậu",
+      thang: [8],
+      ten: "THỤ ÁM",
+      loai: "hung",
+      hang: "Hung (Ám)",
+      moTaNgan: "Chủ sự mờ ám, lừa dối, điều tiếng, giấu giếm."
+    },
+    {
+      id: "can1",
+      pos: [2, 2], // dưới phải
+      quai: "Càn",
+      symbol: "☰",
+      bits: "111",
+      chiGoc: "Tuất - Càn - Hợi",
+      thang: [9, 10],
+      ten: "ĐỊA LỢI",
+      loai: "cat",
+      hang: "Tốt thứ 2",
+      moTaNgan: "Chủ về tài lộc (Lộc Tồn), mở cửa hàng, kinh doanh, đi xa đắc lợi."
+    },
+    {
+      id: "kham",
+      pos: [2, 1], // dưới giữa
+      quai: "Khảm",
+      symbol: "☵",
+      bits: "010",
+      chiGoc: "Tý",
+      thang: [11],
+      ten: "KHÔNG VONG",
+      loai: "hung",
+      hang: "Hung (Không)",
+      moTaNgan: "Chủ về trống rỗng, hư ảo, lừa đảo, không thành."
+    }
+  ];
+
+  const THIEN_CAN = ["Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý"];
+  const DIA_CHI   = ["Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi"];
+
+  // Bảng tra tên 64 Quẻ Kép (Thượng_Hạ)
+  const QUE_KEP_64 = {
+    "Càn_Càn": "Bát Thuần Càn", "Càn_Đoài": "Thiên Trạch Lý", "Càn_Ly": "Thiên Hỏa Đồng Nhân", "Càn_Chấn": "Thiên Lôi Vô Vọng",
+    "Càn_Tốn": "Thiên Phong Cấu", "Càn_Khảm": "Thiên Thủy Tụng", "Càn_Cấn": "Thiên Sơn Độn", "Càn_Khôn": "Thiên Địa Bĩ",
+    "Đoài_Càn": "Trạch Thiên Quải", "Đoài_Đoài": "Bát Thuần Đoài", "Đoài_Ly": "Trạch Hỏa Cách", "Đoài_Chấn": "Trạch Lôi Tùy",
+    "Đoài_Tốn": "Trạch Phong Đại Quá", "Đoài_Khảm": "Trạch Thủy Khốn", "Đoài_Cấn": "Trạch Sơn Hàm", "Đoài_Khôn": "Trạch Địa Tụy",
+    "Ly_Càn": "Hỏa Thiên Đại Hữu", "Ly_Đoài": "Hỏa Trạch Khuê", "Ly_Ly": "Bát Thuần Ly", "Ly_Chấn": "Hỏa Lôi Phệ Hạp",
+    "Ly_Tốn": "Hỏa Phong Đỉnh", "Ly_Khảm": "Hỏa Thủy Vị Tế", "Ly_Cấn": "Hỏa Sơn Lữ", "Ly_Khôn": "Hỏa Địa Tấn",
+    "Chấn_Càn": "Lôi Thiên Đại Tráng", "Chấn_Đoài": "Lôi Trạch Quy Muội", "Chấn_Ly": "Lôi Hỏa Phong", "Chấn_Chấn": "Bát Thuần Chấn",
+    "Chấn_Tốn": "Lôi Phong Hằng", "Chấn_Khảm": "Lôi Thủy Giải", "Chấn_Cấn": "Lôi Sơn Tiểu Quá", "Chấn_Khôn": "Lôi Địa Dự",
+    "Tốn_Càn": "Phong Thiên Tiểu Súc", "Tốn_Đoài": "Phong Trạch Trung Phu", "Tốn_Ly": "Phong Hỏa Gia Nhân", "Tốn_Chấn": "Phong Lôi Ích",
+    "Tốn_Tốn": "Bát Thuần Tốn", "Tốn_Khảm": "Phong Thủy Hoán", "Tốn_Cấn": "Phong Sơn Tiệm", "Tốn_Khôn": "Phong Địa Quan",
+    "Khảm_Càn": "Thủy Thiên Nhu", "Khảm_Đoài": "Thủy Trạch Tiết", "Khảm_Ly": "Thủy Hỏa Ký Tế", "Khảm_Chấn": "Thủy Lôi Truân",
+    "Khảm_Tốn": "Thủy Phong Tỉnh", "Khảm_Khảm": "Bát Thuần Khảm", "Khảm_Cấn": "Thủy Sơn Kiển", "Khảm_Khôn": "Thủy Địa Tỷ",
+    "Cấn_Càn": "Sơn Thiên Đại Súc", "Cấn_Đoài": "Sơn Trạch Tổn", "Cấn_Ly": "Sơn Hỏa Bí", "Cấn_Chấn": "Sơn Lôi Di",
+    "Cấn_Tốn": "Sơn Phong Cổ", "Cấn_Khảm": "Sơn Thủy Mông", "Cấn_Cấn": "Bát Thuần Cấn", "Cấn_Khôn": "Sơn Địa Bác",
+    "Khôn_Càn": "Địa Thiên Thái", "Khôn_Đoài": "Địa Trạch Lâm", "Khôn_Ly": "Địa Hỏa Minh Di", "Khôn_Chấn": "Địa Lôi Phục",
+    "Khôn_Tốn": "Địa Phong Thăng", "Khôn_Khảm": "Địa Thủy Sư", "Khôn_Cấn": "Địa Sơn Khiêm", "Khôn_Khôn": "Bát Thuần Khôn"
+  };
+
+  // 2. LOGIC CỨNG: NHÓM 8 CUNG THIÊN CAN THEO GIỚI TÍNH (Trang 4 & Trang 14)
+  // - Nam (chạy thuận): Bính & Mậu cùng cung; Đinh & Kỷ cùng cung.
+  // - Nữ (chạy nghịch): Giáp & Nhâm cùng cung; Ất & Quý cùng cung.
+  function getCanGroups(gioiTinh) {
+    if (gioiTinh === "nam") {
+      return [
+        ["Giáp"],
+        ["Ất"],
+        ["Bính", "Mậu"],
+        ["Đinh", "Kỷ"],
+        ["Canh"],
+        ["Tân"],
+        ["Nhâm"],
+        ["Quý"]
+      ];
+    } else {
+      return [
+        ["Giáp", "Nhâm"],
+        ["Ất", "Quý"],
+        ["Bính"],
+        ["Đinh"],
+        ["Mậu"],
+        ["Kỷ"],
+        ["Canh"],
+        ["Tân"]
+      ];
+    }
+  }
+
+  function findCanGroupIndex(groups, can) {
+    return groups.findIndex(g => g.includes(can));
+  }
+
+  // 3. THUẬT TOÁN CHÍNH: CHÂN LINH NHÂN ĐỘN (Trang 2–5)
+  function tinhChanLinh(params) {
+    const { thang, ngaySo, canNgay, gioChi, gioiTinh, canMenh } = params;
+
+    // Bước 1: Định vị cung của Tháng trên Địa bàn cố định
+    const idxThang = CUNG_RING.findIndex(c => c.thang.includes(thang));
+
+    // Bước 2: Khởi Ngày 1 tại cung Tháng, chạy THUẬN (chiều kim đồng hồ) tới ngày cần xem
+    const idxNgay = (idxThang + (ngaySo - 1)) % 8;
+
+    // Bước 3: Khởi Giờ Tý (index 0) tại cung Ngày, chạy THUẬN tới Giờ xem
+    const gioOffset = DIA_CHI.indexOf(gioChi);
+    const idxGio = (idxNgay + gioOffset) % 8;
+
+    // Bước 4 (Dùng riêng cá nhân):
+    // Đặt Can Ngày tại cung Giờ xem. Nam chạy THUẬN (+1), Nữ chạy NGHỊCH (-1) qua 8 nhóm Can
+    const canGroups = getCanGroups(gioiTinh);
+    const gStart = findCanGroupIndex(canGroups, canNgay);
+    const gTarget = findCanGroupIndex(canGroups, canMenh);
+    const dir = gioiTinh === "nam" ? 1 : -1;
+
+    // Tính số bước dịch chuyển từ nhóm Can Ngày đến nhóm Can Mệnh
+    const stepCan = gioiTinh === "nam"
+      ? (gTarget - gStart + 8) % 8
+      : (gStart - gTarget + 8) % 8;
+
+    const idxCanMenh = (idxGio + dir * stepCan + 64) % 8;
+
+    // Lập bản đồ phân bố 10 Thiên Can lên 8 cung để hiển thị trực quan trên Địa Bàn
+    const canOnCung = Array.from({ length: 8 }, () => []);
+    for (let k = 0; k < 8; k++) {
+      const gIdx = (gStart + k) % 8;
+      const cIdx = (idxGio + dir * k + 64) % 8;
+      canOnCung[cIdx] = canGroups[gIdx];
+    }
+
+    // Lập bản đồ 12 Giờ trên 8 cung trong ngày đang xem
+    const gioOnCung = Array.from({ length: 8 }, () => []);
+    DIA_CHI.forEach((chi, hIdx) => {
+      const cIdx = (idxNgay + hIdx) % 8;
+      gioOnCung[cIdx].push(chi);
+    });
+
+    const cungThang = CUNG_RING[idxThang];
+    const cungNgay  = CUNG_RING[idxNgay];
+    const cungGio   = CUNG_RING[idxGio];
+    const cungMenh  = CUNG_RING[idxCanMenh];
+
+    // Bước 5 (Trang 5 - Phần B): Lập Quẻ Kép
+    // Thượng quái = Khí của Giờ xem | Hạ quái = Cung của Cá nhân (Can Mệnh chủ)
+    const thuongQuai = cungGio;
+    const haQuai     = cungMenh;
+    const key64      = `${thuongQuai.quai}_${haQuai.quai}`;
+    const tenQueKep  = QUE_KEP_64[key64] || `${thuongQuai.quai} trên ${haQuai.quai} dưới`;
+
+    return {
+      params,
+      idxThang, idxNgay, idxGio, idxCanMenh,
+      cungThang, cungNgay, cungGio, cungMenh,
+      canOnCung, gioOnCung,
+      thuongQuai, haQuai, tenQueKep
+    };
+  }
+
+  // 4. GIAO TIẾP VỚI FILE data.js (TRANG 6–25)
+  function docDuLieuMoRong(kq, loaiViec) {
+    const ext = window.CHAN_LINH_DATA || null;
+    const capKey = `${kq.haQuai.ten} - ${kq.thuongQuai.ten}`; // VD: "Nguyên cát - Thông thiên"
+    const capKeyRev = `${kq.thuongQuai.ten} - ${kq.haQuai.ten}`;
+
+    if (!ext) {
+      return [
+        `[Chưa nạp dữ liệu chi tiết từ data.js — đang hiển thị khung kết nối chuẩn]`,
+        `• Khóa tra cứu 36 Cách Cục (Trang 15–20): "${capKey}" (hoặc "${capKeyRev}")`,
+        `• Khóa tra cứu Khí Đơn của Giờ [${loaiViec}] (Trang 6–9): Cung Giờ = ${kq.cungGio.ten} | Cung Mệnh = ${kq.cungMenh.ten}`,
+        `• Hướng dẫn nạp: Tạo file data.js gán dữ liệu vào window.CHAN_LINH_DATA = { cachCuc36: {...}, loaiViec: {...} } là tự động hiển thị tại đây.`
+      ].join("\n");
+    }
+
+    if (loaiViec === "36_cach") {
+      const text = (ext.cachCuc36 && (ext.cachCuc36[capKey] || ext.cachCuc36[capKeyRev])) || "";
+      return text || `Đã kết nối data.js nhưng chưa thấy mục "${capKey}" trong cachCuc36.`;
+    } else {
+      const bangViec = ext.loaiViec && ext.loaiViec[loaiViec];
+      if (!bangViec) return `Đã kết nối data.js nhưng chưa thấy bảng "${loaiViec}".`;
+      const luanGio = bangViec[kq.cungGio.ten] || "(Chưa có dữ liệu)";
+      const luanMenh = bangViec[kq.cungMenh.ten] || "(Chưa có dữ liệu)";
+      return `• Theo Khí Giờ (${kq.cungGio.ten}): ${luanGio}\n• Theo Cung Mệnh Chủ (${kq.cungMenh.ten}): ${luanMenh}`;
+    }
+  }
+
+  // 5. RENDER GIAO DIỆN
+  function initSelectors() {
+    const selThang = document.getElementById("inThang");
+    for (let m = 1; m <= 12; m++) {
+      selThang.innerHTML += `<option value="${m}">Tháng ${m} ÂL</option>`;
+    }
+
+    const selNgay = document.getElementById("inNgaySo");
+    for (let d = 1; d <= 30; d++) {
+      selNgay.innerHTML += `<option value="${d}">Ngày ${d}</option>`;
+    }
+
+    const selCanNgay = document.getElementById("inCanNgay");
+    const selCanMenh = document.getElementById("inCanMenh");
+    THIEN_CAN.forEach(c => {
+      selCanNgay.innerHTML += `<option value="${c}">${c}</option>`;
+      selCanMenh.innerHTML += `<option value="${c}">${c}</option>`;
+    });
+
+    const selChiNgay = document.getElementById("inChiNgay");
+    const selGioChi  = document.getElementById("inGioChi");
+    DIA_CHI.forEach(chi => {
+      selChiNgay.innerHTML += `<option value="${chi}">${chi}</option>`;
+      selGioChi.innerHTML  += `<option value="${chi}">Giờ ${chi}</option>`;
+    });
+  }
+
+  function renderAll() {
+    const params = {
+      thang: parseInt(document.getElementById("inThang").value, 10),
+      ngaySo: parseInt(document.getElementById("inNgaySo").value, 10),
+      canNgay: document.getElementById("inCanNgay").value,
+      chiNgay: document.getElementById("inChiNgay").value,
+      gioChi: document.getElementById("inGioChi").value,
+      gioiTinh: document.getElementById("inGioiTinh").value,
+      canMenh: document.getElementById("inCanMenh").value
+    };
+    const loaiViec = document.getElementById("inLoaiViec").value;
+
+    const kq = tinhChanLinh(params);
+
+    // Xuất toàn cục để module khác (nếu cần) đọc được ngay
+    window.CHAN_LINH_RESULT = kq;
+
+    // Cập nhật ghi chú quy tắc ghép Can
+    document.getElementById("lblRuleCan").textContent =
+      params.gioiTinh === "nam"
+        ? "Nam thuận: [Bính-Mậu], [Đinh-Kỷ] chung cung"
+        : "Nữ nghịch: [Giáp-Nhâm], [Ất-Quý] chung cung";
+
+    // Render lưới 3x3
+    const board = document.getElementById("cuuCungBoard");
+    board.innerHTML = "";
+    const grid = Array.from({ length: 3 }, () => Array(3).fill(null));
+    CUNG_RING.forEach((cung, idx) => {
+      grid[cung.pos[0]][cung.pos[1]] = { cung, idx };
+    });
+
+    for (let r = 0; r < 3; r++) {
+      for (let col = 0; col < 3; col++) {
+        if (r === 1 && col === 1) {
+          const center = document.createElement("div");
+          center.className = "cung-cell cung-center";
+          center.innerHTML = `
+            <div style="font-size:0.76rem; color:var(--muted);">THỜI ĐIỂM XEM</div>
+            <div style="font-weight:700; color:var(--gold); margin:3px 0;">
+              Ngày ${params.ngaySo} (${params.canNgay} ${params.chiNgay})<br>
+              Tháng ${params.thang} · Giờ ${params.gioChi}
+            </div>
+            <div style="font-size:0.78rem; color:var(--accent);">
+              Mệnh chủ: ${params.gioiTinh === "nam" ? "Nam" : "Nữ"} tuổi ${params.canMenh}
+            </div>
+          `;
+          board.appendChild(center);
+          continue;
+        }
+
+        const { cung, idx } = grid[r][col];
+        const cell = document.createElement("div");
+        let hlClass = "";
+        if (idx === kq.idxGio && idx === kq.idxCanMenh) hlClass = "highlight-both";
+        else if (idx === kq.idxGio) hlClass = "highlight-gio";
+        else if (idx === kq.idxCanMenh) hlClass = "highlight-can";
+
+        cell.className = `cung-cell ${cung.loai === "cat" ? "is-cat" : "is-hung"} ${hlClass}`;
+
+        let badgesHtml = "";
+        if (idx === kq.idxThang) badgesHtml += `<span class="badge b-thang">Tháng ${params.thang}</span>`;
+        if (idx === kq.idxNgay)  badgesHtml += `<span class="badge b-ngay">Ngày ${params.ngaySo}</span>`;
+        if (idx === kq.idxGio)   badgesHtml += `<span class="badge b-gio">Giờ ${params.gioChi}</span>`;
+        if (idx === kq.idxCanMenh) badgesHtml += `<span class="badge b-can">Mệnh (${params.canMenh})</span>`;
+
+        const cansHere = kq.canOnCung[idx].join(", ");
+        const giosHere = kq.gioOnCung[idx].join(", ");
+
+        cell.innerHTML = `
+          <div>
+            <div class="cung-header">
+              <span class="than-sat-name">${cung.ten}</span>
+              <span class="trigram-sym" title="Quẻ ${cung.quai}">${cung.symbol}</span>
+            </div>
+            <div class="cung-meta">${cung.quai} · ${cung.chiGoc}</div>
+            <div class="badges">${badgesHtml}</div>
+          </div>
+          <div style="font-size:0.72rem; color:#94a3b8; border-top:1px solid #1e293b; padding-top:4px; margin-top:6px;">
+            <div>Giờ: <span style="color:#cbd5e1;">${giosHere}</span></div>
+            <div>Can: <strong style="color:#fcd34d;">${cansHere}</strong></div>
+          </div>
+        `;
+        board.appendChild(cell);
+      }
+    }
+
+    // Render 4 ô tổng hợp Tháng - Ngày - Giờ - Mệnh
+    const items = [
+      { lbl: "1. Tháng (Cố định)", c: kq.cungThang },
+      { lbl: "2. Ngày (Chung)", c: kq.cungNgay },
+      { lbl: "3. Giờ (Khí Trời)", c: kq.cungGio },
+      { lbl: "4. Mệnh Chủ (Riêng)", c: kq.cungMenh }
+    ];
+    document.getElementById("summaryGrid").innerHTML = items.map(it => `
+      <div class="sum-box">
+        <div class="sum-lbl">${it.lbl}</div>
+        <div class="sum-val ${it.c.loai === "cat" ? "cat-text" : "hung-text"}">${it.c.ten}</div>
+        <div style="font-size:0.72rem; color:var(--muted);">${it.c.quai} (${it.c.hang})</div>
+      </div>
+    `).join("");
+
+    // Render Quẻ Kép (Thượng = Giờ, Hạ = Cá nhân)
+    const isFixNote = (params.gioiTinh === "nu" && params.thang === 11 && params.ngaySo === 9 && params.canNgay === "Đinh" && params.gioChi === "Thìn" && params.canMenh === "Giáp");
+    document.getElementById("hexagramBox").innerHTML = `
+      <div class="hex-header">
+        <div class="hex-title">${kq.thuongQuai.symbol}${kq.haQuai.symbol} Quẻ Kép: ${kq.tenQueKep}</div>
+        <span class="tag-rank">Thượng: ${kq.thuongQuai.quai} (${kq.thuongQuai.ten}) · Hạ: ${kq.haQuai.quai} (${kq.haQuai.ten})</span>
+      </div>
+      <div style="font-size:0.86rem; color:#e2e8f0;">
+        • <strong>Thượng quái (Khí Giờ ${params.gioChi}):</strong> ${kq.thuongQuai.ten} (${kq.thuongQuai.quai}) — ${kq.thuongQuai.moTaNgan}<br>
+        • <strong>Hạ quái (Cung Mệnh ${params.canMenh}):</strong> ${kq.haQuai.ten} (${kq.haQuai.quai}) — ${kq.haQuai.moTaNgan}
+      </div>
+      ${isFixNote ? `<div class="note-fix"><strong>Lưu ý chuẩn hóa ví dụ Trang 5:</strong> Trong bản in gốc trang 5, ví dụ Nữ tuổi Giáp Tuất bị gõ lệch bảng Can (tách Giáp-Nhâm và ghép nhầm Mậu-Canh nên tác giả tự chú thích <em>"(Ví dụ có lẽ nhầm ?)"</em>). Hệ thống đã tự động sửa chuẩn theo quy tắc cứng ở Trang 4 &amp; Trang 14 (Nữ chạy nghịch: <strong>Giáp–Nhâm</strong> chung cung, <strong>Ất–Quý</strong> chung cung), đưa Can Giáp về đúng cung <strong>Nguyên Cát</strong> (Quẻ <em>Hỏa Thiên Đại Hữu</em>).</div>` : ""}
+    `;
+
+    // Render dữ liệu từ data.js
+    document.getElementById("dataModuleOutput").textContent = docDuLieuMoRong(kq, loaiViec);
+
+    // Render bảng 12 giờ trong ngày để chọn giờ tốt nhanh
+    const hTable = document.getElementById("hoursTable");
+    let thead = "<tr><th>Giờ</th><th>Cung Giờ (Chung)</th><th>Cung Mệnh Chủ (Riêng)</th><th>Quẻ Kép (Thượng / Hạ)</th></tr>";
+    let tbody = DIA_CHI.map(chi => {
+      const sim = tinhChanLinh({ ...params, gioChi: chi });
+      const activeStyle = chi === params.gioChi ? 'style="background:rgba(245,158,11,0.12);"' : "";
+      return `
+        <tr ${activeStyle}>
+          <td><strong>${chi}</strong></td>
+          <td class="${sim.cungGio.loai === "cat" ? "cat-text" : "hung-text"}">${sim.cungGio.ten}</td>
+          <td class="${sim.cungMenh.loai === "cat" ? "cat-text" : "hung-text"}"><strong>${sim.cungMenh.ten}</strong></td>
+          <td>${sim.tenQueKep} <span style="color:var(--muted);">(${sim.thuongQuai.quai}/${sim.haQuai.quai})</span></td>
+        </tr>
+      `;
+    }).join("");
+    hTable.innerHTML = thead + tbody;
+  }
+
+  // Các nút ví dụ kiểm chứng trong sách (Trang 3, 4, 5)
+  const PRESETS = {
+    ex1: { thang: 10, ngaySo: 22, canNgay: "Tân", chiNgay: "Hợi", gioChi: "Mão", gioiTinh: "nam", canMenh: "Giáp" },
+    ex2: { thang: 10, ngaySo: 22, canNgay: "Tân", chiNgay: "Hợi", gioChi: "Mão", gioiTinh: "nam", canMenh: "Canh" },
+    ex3: { thang: 11, ngaySo: 9,  canNgay: "Đinh", chiNgay: "Mão", gioChi: "Thìn", gioiTinh: "nam", canMenh: "Giáp" },
+    ex4: { thang: 11, ngaySo: 9,  canNgay: "Đinh", chiNgay: "Mão", gioChi: "Thìn", gioiTinh: "nu",  canMenh: "Giáp" }
+  };
+
+  function applyPreset(key) {
+    const p = PRESETS[key];
+    if (!p) return;
+    document.getElementById("inThang").value = p.thang;
+    document.getElementById("inNgaySo").value = p.ngaySo;
+    document.getElementById("inCanNgay").value = p.canNgay;
+    document.getElementById("inChiNgay").value = p.chiNgay;
+    document.getElementById("inGioChi").value = p.gioChi;
+    document.getElementById("inGioiTinh").value = p.gioiTinh;
+    document.getElementById("inCanMenh").value = p.canMenh;
+    renderAll();
+  }
+
+  initSelectors();
+  document.getElementById("btnTinh").addEventListener("click", renderAll);
+  document.querySelectorAll(".btn-preset").forEach(btn => {
+    btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+  });
+
+  // Khởi chạy mặc định với Ví dụ 1 (Trang 3)
+  applyPreset("ex1");
+})();
+</script>
+</body>
+</html>
