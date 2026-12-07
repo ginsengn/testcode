@@ -1,6 +1,11 @@
 /**
- * MODULE: PHƯƠNG VỊ THEO TUỔI (pvtt.js) — v2 (Tích hợp Quét Đa Năm Tự Động)
+ * MODULE: PHƯƠNG VỊ THEO TUỔI (pvtt.js) — v3
  * Chuẩn cổ pháp Hiệp Kỷ Biện Phương Thư — 60 Hoa Giáp
+ * Bao gồm:
+ *  - Phần I: Lọc 24 Sơn gốc theo Hoa Giáp bản mệnh & Quét đa năm tự động.
+ *  - Phần II (Menu ON/OFF): Tra cứu chuyên sâu Tuổi × Phương Vị (Bát Quái) × Năm muốn tra
+ *    (Hung Cát chung của Cung, 3 Sơn riêng rẽ, Khai Sơn / Tu Phương / Lập Hướng & Hướng nhìn,
+ *     chi tiết 12 tháng Dần -> Sửu, phân cấp Tháng Hung Nhất vs Tháng Nhẹ Hơn).
  */
 
 (function () {
@@ -28,7 +33,19 @@
     "Tuất": "Tây Bắc", "Càn": "Tây Bắc", "Hợi": "Tây Bắc"
   };
 
+  var CUNG_BAT_QUAI = {
+    "Khảm": { huong: "Bắc", sons: ["Nhâm", "Tý", "Quý"], hanh: "Thủy" },
+    "Cấn":  { huong: "Đông Bắc", sons: ["Sửu", "Cấn", "Dần"], hanh: "Thổ" },
+    "Chấn": { huong: "Đông", sons: ["Giáp", "Mão", "Ất"], hanh: "Mộc" },
+    "Tốn":  { huong: "Đông Nam", sons: ["Thìn", "Tốn", "Tỵ"], hanh: "Mộc" },
+    "Ly":   { huong: "Nam", sons: ["Bính", "Ngọ", "Đinh"], hanh: "Hỏa" },
+    "Khôn": { huong: "Tây Nam", sons: ["Mùi", "Khôn", "Thân"], hanh: "Thổ" },
+    "Đoài": { huong: "Tây", sons: ["Canh", "Dậu", "Tân"], hanh: "Kim" },
+    "Càn":  { huong: "Tây Bắc", sons: ["Tuất", "Càn", "Hợi"], hanh: "Kim" }
+  };
+
   var THANG_NAMES = ["", "Giêng", "Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy", "Tám", "Chín", "Mười", "Một", "Chạp"];
+  var THANG_CHI = ["", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi", "Tý", "Sửu"];
 
   var EXTRA_MAP = {
     "bắc": ["Nhâm", "Tý", "Quý"],
@@ -114,15 +131,15 @@
     var k = norm(hungName);
     for (var i = 0; i < DAI_HUNG_KEYS.length; i++) {
       if (k.indexOf(DAI_HUNG_KEYS[i]) !== -1) {
-        return { level: "DAI_HUNG", weight: 100, label: "Đại Hung" };
+        return { level: "DAI_HUNG", weight: 100, severityScore: 10, label: "Đại Hung" };
       }
     }
     for (var j = 0; j < TRUNG_HUNG_KEYS.length; j++) {
       if (k.indexOf(TRUNG_HUNG_KEYS[j]) !== -1) {
-        return { level: "TRUNG_HUNG", weight: 5, label: "Trung Hung" };
+        return { level: "TRUNG_HUNG", weight: 5, severityScore: 5, label: "Trung Hung" };
       }
     }
-    return { level: "TIEU_HUNG", weight: 3, label: "Tiểu Sát" };
+    return { level: "TIEU_HUNG", weight: 3, severityScore: 3, label: "Tiểu Sát" };
   }
 
   function classifyCatWeight(catName) {
@@ -136,6 +153,12 @@
   function extractYearSonProfile(d, son, nguyen) {
     var cats = [];
     var hungs = [];
+    var byGroup = {
+      chung: [],
+      khaiSon: [],
+      lapHuong: [],
+      tuPhuong: []
+    };
     var k;
 
     for (k in (d.cat || {})) {
@@ -181,10 +204,10 @@
 
     var h = d.hung || {};
     var hungGroups = [
-      { key: "chung", label: "Hung chung" },
-      { key: "khaiSonHung", label: "Khai sơn hung" },
-      { key: "lapHuongHung", label: "Lập hướng hung" },
-      { key: "tuPhuongHung", label: "Tu phương hung" }
+      { key: "chung", target: "chung", label: "Hung chung" },
+      { key: "khaiSonHung", target: "khaiSon", label: "Khai sơn hung" },
+      { key: "lapHuongHung", target: "lapHuong", label: "Lập hướng hung" },
+      { key: "tuPhuongHung", target: "tuPhuong", label: "Tu phương hung" }
     ];
 
     hungGroups.forEach(function (grp) {
@@ -193,13 +216,16 @@
         if (norm(hk).indexOf("ghi chú") !== -1) continue;
         if (matchSonEnhanced(obj[hk], son)) {
           var info = classifyHungLevel(hk);
-          hungs.push({
+          var item = {
             name: hk,
             group: grp.label,
             level: info.level,
             weight: info.weight,
+            severityScore: info.severityScore,
             label: info.label
-          });
+          };
+          hungs.push(item);
+          byGroup[grp.target].push(item);
         }
       }
     });
@@ -236,6 +262,7 @@
       phuong: SON_TO_PHUONG[son],
       cats: cats,
       hungs: hungs,
+      byGroup: byGroup,
       catPower: catPower,
       hungPower: hungPower,
       status: status,
@@ -248,6 +275,8 @@
     var idx = monthIdx1Based - 1;
     var cats = [];
     var hungs = [];
+    var khaiSonHungs = [];
+    var tuPhuongHungs = [];
     var k;
 
     if (d.thangCat) {
@@ -264,7 +293,9 @@
         var a1 = d.khaiSonHungThang[k];
         if (Array.isArray(a1) && a1[idx] && matchSonEnhanced(a1[idx], son)) {
           var inf1 = classifyHungLevel(k);
-          hungs.push({ name: k + " (Khai sơn)", level: inf1.level, weight: inf1.weight });
+          var obj1 = { name: k, tag: k + " (Khai sơn)", level: inf1.level, weight: inf1.weight, severityScore: inf1.severityScore, label: inf1.label };
+          hungs.push(obj1);
+          khaiSonHungs.push(obj1);
         }
       }
     }
@@ -274,7 +305,9 @@
         var a2 = d.tuPhuongHungThang[k];
         if (Array.isArray(a2) && a2[idx] && matchSonEnhanced(a2[idx], son)) {
           var inf2 = classifyHungLevel(k);
-          hungs.push({ name: k + " (Tu phương)", level: inf2.level, weight: inf2.weight });
+          var obj2 = { name: k, tag: k + " (Tu phương)", level: inf2.level, weight: inf2.weight, severityScore: inf2.severityScore, label: inf2.label };
+          hungs.push(obj2);
+          tuPhuongHungs.push(obj2);
         }
       }
     }
@@ -282,6 +315,7 @@
     var hasDaiHung = hungs.some(function (x) { return x.level === "DAI_HUNG"; });
     var catPower = cats.reduce(function (s, c) { return s + c.weight; }, 0);
     var hungPower = hungs.reduce(function (s, x) { return s + x.weight; }, 0);
+    var severityTotal = hungs.reduce(function (s, x) { return s + x.severityScore; }, 0);
 
     var clean = false;
     var note = "";
@@ -293,14 +327,19 @@
       note = "Cát tháng chế được tiểu sát";
     } else {
       clean = false;
-      note = "Phạm hung tháng (" + hungs.map(function (x) { return x.name; }).join(", ") + ")";
+      note = "Phạm hung tháng (" + hungs.map(function (x) { return x.tag; }).join(", ") + ")";
     }
 
     return {
       thang: monthIdx1Based,
       thangName: THANG_NAMES[monthIdx1Based],
+      thangChi: THANG_CHI[monthIdx1Based],
       cats: cats,
       hungs: hungs,
+      khaiSonHungs: khaiSonHungs,
+      tuPhuongHungs: tuPhuongHungs,
+      severityTotal: severityTotal,
+      hasDaiHung: hasDaiHung,
       clean: clean,
       note: note
     };
@@ -331,9 +370,6 @@
     };
   }
 
-  /**
-   * Tìm data Niên biểu trong yearData theo tên Can Chi (vd: "Bính Ngọ", "Đinh Mùi")
-   */
   function findYearDataByCanChi(yd, canChiName) {
     var keys = Object.keys(yd);
     for (var i = 0; i < keys.length; i++) {
@@ -344,9 +380,6 @@
     return null;
   }
 
-  /**
-   * Quét đa năm cho các Cát Sơn của bản mệnh (từ năm bắt đầu qua `spanYears` năm tiếp theo)
-   */
   function scanMultiYearsForUsableSons(yd, usableSons, startYear, spanYears, nguyen) {
     var results = [];
     if (!usableSons || !usableSons.length || typeof window.TraCuuApp.getYearCanChi !== "function") {
@@ -392,6 +425,131 @@
     return results;
   }
 
+  // ====================== PHÂN TÍCH CHUYÊN SÂU CUNG BÁT QUÁI (MENU BỔ SUNG) ======================
+  function analyzeCungDeepDive(dTuoi, dNamTra, cungName, nguyen) {
+    var cungInfo = CUNG_BAT_QUAI[cungName];
+    var sons = cungInfo.sons;
+
+    // 1. Đánh giá 3 Sơn của Cung trên Niên biểu TUỔI (gốc bản mệnh)
+    var tuoiProfiles = sons.map(function (s) {
+      return extractYearSonProfile(dTuoi, s, nguyen);
+    });
+
+    // 2. Đánh giá 3 Sơn của Cung trên Niên biểu NĂM MUỐN TRA (tầng Năm)
+    var namProfiles = sons.map(function (s) {
+      return extractYearSonProfile(dNamTra, s, nguyen);
+    });
+
+    // Gom Hung Cát chung toàn Cung trong Năm muốn tra
+    var cungChungHungMap = {};
+    var cungKhaiSonHungMap = {};
+    var cungLapHuongHungMap = {};
+    var cungTuPhuongHungMap = {};
+    var cungCatMap = {};
+
+    namProfiles.forEach(function (p) {
+      p.byGroup.chung.forEach(function (h) {
+        cungChungHungMap[h.name] = cungChungHungMap[h.name] || { info: h, sons: [] };
+        cungChungHungMap[h.name].sons.push(p.son);
+      });
+      p.byGroup.khaiSon.forEach(function (h) {
+        cungKhaiSonHungMap[h.name] = cungKhaiSonHungMap[h.name] || { info: h, sons: [] };
+        cungKhaiSonHungMap[h.name].sons.push(p.son);
+      });
+      p.byGroup.lapHuong.forEach(function (h) {
+        cungLapHuongHungMap[h.name] = cungLapHuongHungMap[h.name] || { info: h, sons: [] };
+        cungLapHuongHungMap[h.name].sons.push(p.son);
+      });
+      p.byGroup.tuPhuong.forEach(function (h) {
+        cungTuPhuongHungMap[h.name] = cungTuPhuongHungMap[h.name] || { info: h, sons: [] };
+        cungTuPhuongHungMap[h.name].sons.push(p.son);
+      });
+      p.cats.forEach(function (c) {
+        cungCatMap[c.name] = cungCatMap[c.name] || { info: c, sons: [] };
+        cungCatMap[c.name].sons.push(p.son);
+      });
+    });
+
+    // 3. Phân tích 12 Tháng (từ Tháng Giêng/Dần đến Tháng Chạp/Sửu) cho toàn Cung & từng Sơn
+    var monthsReport = [];
+    for (var m = 1; m <= 12; m++) {
+      var sonMonthList = sons.map(function (s) {
+        return {
+          son: s,
+          prof: extractMonthSonProfile(dNamTra, s, m)
+        };
+      });
+
+      // Tính tổng điểm hung của cả Cung trong tháng m (cộng cả hung nền năm + hung tháng)
+      var monthSeverity = 0;
+      var daiHungCount = 0;
+      var allMonthHungNames = [];
+      var allMonthCatNames = [];
+
+      sonMonthList.forEach(function (item, idx) {
+        var baseYearSev = namProfiles[idx].hungs.reduce(function (acc, x) { return acc + x.severityScore; }, 0);
+        monthSeverity += baseYearSev + item.prof.severityTotal;
+        if (item.prof.hasDaiHung || namProfiles[idx].hungs.some(function (x) { return x.level === "DAI_HUNG"; })) {
+          daiHungCount++;
+        }
+        item.prof.hungs.forEach(function (h) {
+          var label = h.tag + " [" + item.son + "]";
+          if (allMonthHungNames.indexOf(label) === -1) allMonthHungNames.push(label);
+        });
+        item.prof.cats.forEach(function (c) {
+          var label = c.name + " [" + item.son + "]";
+          if (allMonthCatNames.indexOf(label) === -1) allMonthCatNames.push(label);
+        });
+      });
+
+      monthsReport.push({
+        thang: m,
+        thangName: THANG_NAMES[m],
+        thangChi: THANG_CHI[m],
+        sonMonthList: sonMonthList,
+        monthSeverity: monthSeverity,
+        daiHungCount: daiHungCount,
+        allMonthHungNames: allMonthHungNames,
+        allMonthCatNames: allMonthCatNames
+      });
+    }
+
+    // Xác định ngưỡng Hung Nhất (Maximum) vs Ít Hung hơn
+    var maxSev = Math.max.apply(null, monthsReport.map(function (x) { return x.monthSeverity; }));
+    var minSev = Math.min.apply(null, monthsReport.map(function (x) { return x.monthSeverity; }));
+
+    monthsReport.forEach(function (mr) {
+      if (mr.monthSeverity === 0) {
+        mr.dangerTier = "CLEAN";
+        mr.dangerLabel = "✅ Sạch hung tháng (An toàn)";
+      } else if (mr.monthSeverity >= maxSev * 0.85 && maxSev > 0) {
+        mr.dangerTier = "MAX_DANGER";
+        mr.dangerLabel = "🔥 HUNG NHẤT / NGUY HIỂM MAXIMUM (" + mr.monthSeverity + " điểm sát)";
+      } else if (mr.daiHungCount > 0 || mr.monthSeverity > minSev) {
+        mr.dangerTier = "HIGH_DANGER";
+        mr.dangerLabel = "⛔ Hung nặng — Cảnh báo đỏ (" + mr.monthSeverity + " điểm sát)";
+      } else {
+        mr.dangerTier = "MODERATE_DANGER";
+        mr.dangerLabel = "⚠️ Ít hung hơn — Mức độ nhẹ hơn đỉnh điểm (" + mr.monthSeverity + " điểm sát)";
+      }
+    });
+
+    return {
+      cungName: cungName,
+      cungInfo: cungInfo,
+      tuoiProfiles: tuoiProfiles,
+      namProfiles: namProfiles,
+      cungChungHungMap: cungChungHungMap,
+      cungKhaiSonHungMap: cungKhaiSonHungMap,
+      cungLapHuongHungMap: cungLapHuongHungMap,
+      cungTuPhuongHungMap: cungTuPhuongHungMap,
+      cungCatMap: cungCatMap,
+      monthsReport: monthsReport,
+      maxSev: maxSev,
+      minSev: minSev
+    };
+  }
+
   // ====================== GIAO DIỆN & TƯƠNG TÁC ======================
   function injectStyles() {
     if (document.getElementById("pvtt-style")) return;
@@ -400,11 +558,13 @@
     st.textContent =
       ".pvtt-card{border:2px solid #0f766e;background:var(--card)}" +
       ".pvtt-card h2::before{background:linear-gradient(#0f766e,#14b8a6)}" +
+      ".pvtt-header-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}" +
+      ".pvtt-header-bar h2{margin:0}" +
       ".pvtt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;margin-top:10px}" +
       ".pvtt-son-box{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#fff}" +
       ".pvtt-son-box.ok{border-left:5px solid #15803d;background:#f7fee7}" +
       ".pvtt-son-box.warn-ok{border-left:5px solid #d97706;background:#fffbeb}" +
-      ".pvtt-son-box.bad{border-left:5px solid #be123c;background:#fff1f2;opacity:.92}" +
+      ".pvtt-son-box.bad{border-left:5px solid #be123c;background:#fff1f2;opacity:.94}" +
       ".pvtt-son-head{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:.98rem;margin-bottom:6px}" +
       ".pvtt-cross-box{margin-top:10px;padding:12px 14px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc}" +
       ".pvtt-cross-box.pass{border:2px solid #16a34a;background:#f0fdf4}" +
@@ -412,16 +572,48 @@
       ".pvtt-yr-row{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-top:8px;background:#fff}" +
       ".pvtt-yr-row.pass{border-left:5px solid #16a34a;background:#f0fdf4}" +
       ".pvtt-yr-row.fail{border-left:5px solid #be123c;background:#fff1f2}" +
+      /* Menu bổ sung ON/OFF */
+      ".pvtt-deep-panel{margin-top:14px;padding:14px;border-radius:12px;border:2px dashed #be123c;background:#fffafb}" +
+      ".pvtt-m-card{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-top:8px;background:#fff}" +
+      ".pvtt-m-card.max-danger{border:2px solid #9f1239;background:#ffe4e6}" +
+      ".pvtt-m-card.high-danger{border-left:5px solid #e11d48;background:#fff1f2}" +
+      ".pvtt-m-card.mod-danger{border-left:5px solid #f59e0b;background:#fffbeb}" +
+      ".pvtt-m-card.clean{border-left:5px solid #16a34a;background:#f0fdf4}" +
+      ".pvtt-huong-box{border:2px solid #7c3aed;background:#f5f3ff;border-radius:10px;padding:12px;margin-top:10px}" +
+      ".pvtt-wisdom-box{border:1px solid #d97706;background:#fffbeb;border-radius:10px;padding:11px 13px;margin-top:10px;font-size:.88rem;color:#78350f}" +
       "@media (prefers-color-scheme:dark){" +
-      ".pvtt-son-box,.pvtt-yr-row{background:#23264d}.pvtt-son-box.ok,.pvtt-yr-row.pass{background:#163024}.pvtt-son-box.warn-ok{background:#332917}.pvtt-son-box.bad,.pvtt-yr-row.fail{background:#381824}" +
+      ".pvtt-son-box,.pvtt-yr-row,.pvtt-m-card{background:#23264d}.pvtt-son-box.ok,.pvtt-yr-row.pass,.pvtt-m-card.clean{background:#163024}" +
+      ".pvtt-son-box.warn-ok,.pvtt-m-card.mod-danger{background:#332917}.pvtt-son-box.bad,.pvtt-yr-row.fail,.pvtt-m-card.high-danger{background:#381824}" +
+      ".pvtt-m-card.max-danger{background:#4c1426;border-color:#fb7185}" +
+      ".pvtt-deep-panel{background:#231829;border-color:#e11d48}" +
+      ".pvtt-huong-box{background:#261e47;border-color:#8b5cf6}" +
+      ".pvtt-wisdom-box{background:#2e2416;border-color:#d97706;color:#fde68a}" +
       ".pvtt-cross-box{background:#23264d;border-color:#3b3f75}.pvtt-cross-box.pass{background:#153324}.pvtt-cross-box.fail{background:#3b1824}" +
       "}";
     document.head.appendChild(st);
   }
 
+  var isDeepMenuOn = false;
+
+  function loadDeepMenuState() {
+    try {
+      isDeepMenuOn = localStorage.getItem("pvtt_deep_menu_on") === "1";
+    } catch (e) {}
+  }
+
+  function toggleDeepMenu(checked) {
+    isDeepMenuOn = !!checked;
+    try { localStorage.setItem("pvtt_deep_menu_on", isDeepMenuOn ? "1" : "0"); } catch (e) {}
+    var badge = document.getElementById("pvttDeepBadge");
+    var body = document.getElementById("pvttDeepMenuBody");
+    if (badge) badge.textContent = isDeepMenuOn ? "ON" : "OFF";
+    if (body) body.style.display = isDeepMenuOn ? "block" : "none";
+  }
+
   function renderUI() {
     if (document.getElementById("pvttModuleCard")) return;
     injectStyles();
+    loadDeepMenuState();
 
     var anchor = document.getElementById("analysisResult");
     if (!anchor || !anchor.parentNode) return;
@@ -431,12 +623,20 @@
     card.id = "pvttModuleCard";
     card.className = "card pvtt-card";
     card.innerHTML =
-      '<h2>Phương Vị Theo Tuổi (Hoa Giáp Bản Mệnh — Hiệp Kỷ Biện Phương Thư)</h2>' +
-      '<p class="note">Lọc 24 Sơn gốc theo Hoa Giáp bản mệnh (loại bỏ sơn hung hoặc cát không địch nổi hung), sau đó tự động quét qua Năm hiện hành &amp; các năm kế tiếp để tìm ra tháng sạch hung trên cả niên biểu năm lẫn nguyệt biểu.</p>' +
+      '<div class="pvtt-header-bar">' +
+        '<h2>Phương Vị Theo Tuổi (Hoa Giáp Bản Mệnh — Hiệp Kỷ Biện Phương Thư)</h2>' +
+        '<label class="nb-toggle-wrap" title="Bật/Tắt menu tra cứu chi tiết Cung Bát Quái, 12 tháng Dần-Sửu, Khai Sơn/Tu Phương/Lập Hướng & Hướng nhìn công trình">' +
+          '<span>🧭 Tra Cứu Sâu Cung &amp; 12 Tháng</span>' +
+          '<input type="checkbox" id="pvttDeepToggleCb"' + (isDeepMenuOn ? ' checked' : '') + '>' +
+          '<span class="nb-switch"></span>' +
+          '<span class="nb-state-badge" id="pvttDeepBadge">' + (isDeepMenuOn ? 'ON' : 'OFF') + '</span>' +
+        '</label>' +
+      '</div>' +
+      '<p class="note">Lọc 24 Sơn gốc theo Hoa Giáp bản mệnh (loại bỏ sơn hung hoặc cát không địch nổi hung), tự động quét qua Năm hiện hành &amp; các năm kế tiếp để tìm tháng sạch hung.</p>' +
       '<div class="row">' +
         '<div class="form-group">' +
           '<label for="pvttBirthYearInput">1. Năm Sinh Dương Lịch (tùy chọn):</label>' +
-          '<input type="number" id="pvttBirthYearInput" placeholder="Ví dụ: 1956, 1992, 2016" min="1900" max="2100" inputmode="numeric">' +
+          '<input type="number" id="pvttBirthYearInput" placeholder="Ví dụ: 1956, 1984, 1992" min="1900" max="2100" inputmode="numeric">' +
         '</div>' +
         '<div class="form-group">' +
           '<label for="pvttHoaGiapSelect">2. Niên Biểu Tuổi (60 Hoa Giáp):</label>' +
@@ -448,10 +648,42 @@
         '</div>' +
         '<button type="button" id="pvttRunBtn" style="background:linear-gradient(135deg,#0f766e,#0d9488);">🧭 Lọc Phương Vị Theo Tuổi &amp; Quét Năm Làm</button>' +
       '</div>' +
+
+      /* ===== MENU BỔ SUNG (ON/OFF): TRA CỨU SÂU TUỔI × CUNG BÁT QUÁI × NĂM TRA ===== */
+      '<div id="pvttDeepMenuBody" class="pvtt-deep-panel" style="display:' + (isDeepMenuOn ? 'block' : 'none') + ';">' +
+        '<h3 style="color:#9f1239;margin-bottom:6px;">🔎 Menu Bổ Sung: Phân Tích Sâu Tuổi × Phương Vị Cung (8 Quái) × Năm Hành Sự</h3>' +
+        '<p class="note">Kiểm tra chi tiết Hung/Cát chung của Cung, từng Sơn riêng rẽ (Khai Sơn, Tu Phương, Lập Hướng, Hướng nhìn công trình) và mức độ nặng/nhẹ qua đủ 12 tháng (Dần → Sửu) để hiểu rõ thần sát đã hoặc sẽ chạm phải.</p>' +
+        '<div class="row">' +
+          '<div class="form-group">' +
+            '<label for="pvttCungSelect">Chọn Phương Vị Cung (Bát Quái):</label>' +
+            '<select id="pvttCungSelect">' +
+              '<option value="Khảm">Cung Khảm — Bắc (Nhâm - Tý - Quý)</option>' +
+              '<option value="Cấn">Cung Cấn — Đông Bắc (Sửu - Cấn - Dần)</option>' +
+              '<option value="Chấn">Cung Chấn — Đông (Giáp - Mão - Ất)</option>' +
+              '<option value="Tốn">Cung Tốn — Đông Nam (Thìn - Tốn - Tỵ)</option>' +
+              '<option value="Ly" selected>Cung Ly — Nam (Bính - Ngọ - Đinh)</option>' +
+              '<option value="Khôn">Cung Khôn — Tây Nam (Mùi - Khôn - Thân)</option>' +
+              '<option value="Đoài">Cung Đoài — Tây (Canh - Dậu - Tân)</option>' +
+              '<option value="Càn">Cung Càn — Tây Bắc (Tuất - Càn - Hợi)</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="form-group">' +
+            '<label for="pvttTargetYearSelect">Chọn Năm (60 Hoa Giáp) Muốn Tra:</label>' +
+            '<select id="pvttTargetYearSelect"></select>' +
+          '</div>' +
+          '<button type="button" id="pvttDeepRunBtn" style="background:linear-gradient(135deg,#be123c,#9f1239);">🔥 Phân Tích Hung/Cát Cung &amp; 12 Tháng</button>' +
+        '</div>' +
+        '<div id="pvttDeepResultContainer" style="margin-top:12px;"></div>' +
+      '</div>' +
+
       '<div id="pvttResultContainer" style="margin-top:12px;"></div>';
 
     anchor.parentNode.insertBefore(card, anchor.nextSibling);
-    populatePvttDropdown();
+    populatePvttDropdowns();
+
+    document.getElementById("pvttDeepToggleCb").addEventListener("change", function () {
+      toggleDeepMenu(this.checked);
+    });
 
     var birthInput = document.getElementById("pvttBirthYearInput");
     birthInput.addEventListener("input", function () {
@@ -469,25 +701,184 @@
     });
 
     document.getElementById("pvttRunBtn").addEventListener("click", runPvttAnalysis);
+    document.getElementById("pvttDeepRunBtn").addEventListener("click", runDeepCungAnalysis);
   }
 
-  function populatePvttDropdown() {
-    var sel = document.getElementById("pvttHoaGiapSelect");
-    if (!sel || !window.TraCuuApp) return;
+  function populatePvttDropdowns() {
+    var selTuoi = document.getElementById("pvttHoaGiapSelect");
+    var selNam = document.getElementById("pvttTargetYearSelect");
+    if (!selTuoi || !window.TraCuuApp) return;
     var yd = window.TraCuuApp.getYearData() || {};
-    sel.innerHTML = "";
-    Object.keys(yd).forEach(function (k) {
+    selTuoi.innerHTML = "";
+    if (selNam) selNam.innerHTML = "";
+
+    var keys = Object.keys(yd);
+    keys.forEach(function (k) {
       var item = yd[k];
-      var opt = document.createElement("option");
-      opt.value = k;
-      opt.dataset.canChi = item.name;
-      opt.textContent = item.status === "input here"
-        ? item.name + " (Chưa có data)"
-        : item.name + " ✓";
-      sel.appendChild(opt);
+      var label = item.status === "input here" ? item.name + " (Chưa có data)" : item.name + " ✓";
+
+      var opt1 = document.createElement("option");
+      opt1.value = k;
+      opt1.dataset.canChi = item.name;
+      opt1.textContent = label;
+      selTuoi.appendChild(opt1);
+
+      if (selNam) {
+        var opt2 = document.createElement("option");
+        opt2.value = k;
+        opt2.dataset.canChi = item.name;
+        opt2.textContent = label;
+        selNam.appendChild(opt2);
+      }
     });
+
+    var firstReady = keys.find(function (k) { return yd[k].status !== "input here"; });
+    if (firstReady && selNam) selNam.value = firstReady;
   }
 
+  // ====================== CHẠY MENU BỔ SUNG: PHÂN TÍCH SÂU CUNG & 12 THÁNG ======================
+  function formatMapItems(mapObj, badgeCls, prefix) {
+    var keys = Object.keys(mapObj);
+    if (!keys.length) return '<span class="note">Không ghi nhận</span>';
+    return keys.map(function (k) {
+      var entry = mapObj[k];
+      var sonList = entry.sons.join(", ");
+      return '<span class="tag ' + badgeCls + '">' + (prefix || '') + esc(k) + ' <em>(Sơn: ' + esc(sonList) + ')</em></span>';
+    }).join(" ");
+  }
+
+  function runDeepCungAnalysis() {
+    var out = document.getElementById("pvttDeepResultContainer");
+    var yd = window.TraCuuApp.getYearData() || {};
+    var tuoiKey = document.getElementById("pvttHoaGiapSelect").value;
+    var namKey = document.getElementById("pvttTargetYearSelect").value;
+    var cungName = document.getElementById("pvttCungSelect").value;
+    var nguyen = (document.getElementById("nguyenSelect") && document.getElementById("nguyenSelect").value) || "Hạ";
+
+    var dTuoi = yd[tuoiKey];
+    var dNam = yd[namKey];
+
+    if (!dTuoi || dTuoi.status === "input here") {
+      out.innerHTML = '<div class="empty-notice">⚠️ Niên biểu tuổi <strong>' + esc(dTuoi ? dTuoi.name : "") + '</strong> chưa có dữ liệu!</div>';
+      return;
+    }
+    if (!dNam || dNam.status === "input here") {
+      out.innerHTML = '<div class="empty-notice">⚠️ Niên biểu năm muốn tra <strong>' + esc(dNam ? dNam.name : "") + '</strong> chưa có dữ liệu!</div>';
+      return;
+    }
+
+    var deep = analyzeCungDeepDive(dTuoi, dNam, cungName, nguyen);
+    var sonsStr = deep.cungInfo.sons.join(" – ");
+
+    // Đánh giá độ hợp/kỵ của Cung này với Hoa Giáp bản mệnh
+    var cleanTuoiSons = deep.tuoiProfiles.filter(function (p) { return p.usable; }).map(function (p) { return p.son; });
+    var kỵTuoiSons = deep.tuoiProfiles.filter(function (p) { return !p.usable; });
+
+    var html = '<div class="ratio">' +
+      '<strong>Hồ sơ đối chiếu:</strong> Tuổi <strong>' + esc(dTuoi.name) + '</strong> × Năm hành sự <strong>' + esc(dNam.name) + '</strong> × <strong>Cung ' + esc(cungName) + ' (' + esc(deep.cungInfo.huong) + ' — gồm 3 sơn: ' + esc(sonsStr) + ')</strong><br>' +
+      (cleanTuoiSons.length === 3
+        ? '<span class="good">✅ Gốc bản mệnh tuổi ' + esc(dTuoi.name) + ': Cả 3 sơn của Cung ' + esc(cungName) + ' đều hợp mệnh.</span>'
+        : '<span class="warning">⛔ Gốc bản mệnh tuổi ' + esc(dTuoi.name) + ': Cung ' + esc(cungName) + ' KỴ BẢN MỆNH tại ' + kỵTuoiSons.length + '/3 sơn (' +
+          kỵTuoiSons.map(function (x) { return x.son + ': ' + x.hungs.map(function (h) { return h.name; }).join(", "); }).join(" | ") + ')</span>') +
+      '</div>';
+
+    // KHỐI 1: HUNG CÁT CHUNG CỦA CẢ CUNG TRONG NĂM ĐÃ CHỌN
+    html += '<div class="section-box" style="border-left:5px solid #be123c;">' +
+      '<h4>1. Hung &amp; Cát Chung Của Toàn Cung ' + esc(cungName) + ' (' + esc(sonsStr) + ') Trong Năm ' + esc(dNam.name) + '</h4>' +
+      '<p style="margin-bottom:6px;"><strong>⛔ Hung chung toàn cung (Đại sát tầng năm):</strong><br>' + formatMapItems(deep.cungChungHungMap, "tag-hung", "⛔ ") + '</p>' +
+      '<p style="margin-bottom:6px;"><strong>⛏️ Hung về Khai Sơn (Động thổ đào bới):</strong><br>' + formatMapItems(deep.cungKhaiSonHungMap, "tag-hung", "⛔ ") + '</p>' +
+      '<p style="margin-bottom:6px;"><strong>🛠️ Hung về Tu Phương (Sửa chữa, đặt để tại cung):</strong><br>' + formatMapItems(deep.cungTuPhuongHungMap, "tag-hung", "⛔ ") + '</p>' +
+      '<p style="margin-bottom:6px;"><strong>🧭 Hung về Lập Hướng (Xây dựng trên đất không đào bới &amp; Hướng nhìn):</strong><br>' + formatMapItems(deep.cungLapHuongHungMap, "tag-hung", "⛔ ") + '</p>' +
+      '<p style="margin-bottom:0;"><strong>✨ Cát khí hiện diện trong cung năm ' + esc(dNam.name) + ':</strong><br>' + formatMapItems(deep.cungCatMap, "tag-cat", "✨ ") + '</p>' +
+    '</div>';
+
+    // KHỐI 2: PHÂN TÍCH HUNG SÁT VỀ HƯỚNG CÔNG TRÌNH (TỌA CUNG NÀY & HƯỚNG NHÌN VỀ CUNG NÀY)
+    html += '<div class="pvtt-huong-box">' +
+      '<h4 style="color:#5b21b6;margin-bottom:6px;">2. Xét Riêng Về HƯỚNG Công Trình (Tọa ' + esc(cungName) + ' — Hướng nhìn về chính ' + esc(cungName) + ' / ' + esc(sonsStr) + ' năm ' + esc(dNam.name) + ')</h4>' +
+      '<p style="font-size:.88rem;margin-bottom:6px;">Khi xây cất/đặt công trình tại phương <strong>' + esc(cungName) + '</strong> mà mặt hướng cũng nhìn thẳng về phía <strong>' + esc(cungName) + ' (' + esc(sonsStr) + ')</strong>, mặt tiền công trình sẽ đón trực diện toàn bộ thần sát của hướng đó:</p>';
+
+    deep.namProfiles.forEach(function (np) {
+      var huongDirectHungs = np.byGroup.lapHuong.concat(np.byGroup.chung);
+      html += '<div style="font-size:.86rem;margin-bottom:5px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.65);">' +
+        '<strong>• Mặt hướng nhìn về Sơn ' + esc(np.son) + ':</strong> ' +
+        (huongDirectHungs.length
+          ? '<span class="warning">Phạm trực diện ' + huongDirectHungs.map(function (x) { return x.name + ' [' + x.group + ']'; }).join(", ") + '</span>'
+          : '<span class="good">✓ Không phạm Lập Hướng Hung / Hung chung tầng năm</span>') +
+        (np.byGroup.tuPhuong.length ? ' <span class="note">(Kèm sát Tu phương tại vị trí đặt: ' + np.byGroup.tuPhuong.map(function (x) { return x.name; }).join(", ") + ')</span>' : '') +
+      '</div>';
+    });
+    html += '</div>';
+
+    // KHỐI 3: HUNG CÁT TỪNG SƠN RIÊNG RẼ (3 SƠN TRONG CUNG)
+    html += '<h4 style="margin-top:12px;">3. Chi Tiết Hung / Cát Từng Sơn Riêng Rẽ Trong Cung ' + esc(cungName) + ' (Năm ' + esc(dNam.name) + ' vs Gốc Tuổi ' + esc(dTuoi.name) + ')</h4>';
+    html += '<div class="pvtt-grid">';
+    deep.namProfiles.forEach(function (np, idx) {
+      var tp = deep.tuoiProfiles[idx];
+      var isCleanBoth = np.usable && tp.usable;
+      html += '<div class="pvtt-son-box ' + (isCleanBoth ? 'ok' : 'bad') + '">' +
+        '<div class="pvtt-son-head"><span>Sơn ' + esc(np.son) + '</span>' +
+          (isCleanBoth ? '<span class="tag tag-cat">Sạch năm &amp; hợp tuổi</span>' : '<span class="tag tag-hung">Có Hung Sát</span>') +
+        '</div>' +
+        '<div style="font-size:.82rem;margin-bottom:4px;"><strong>• Gốc tuổi ' + esc(dTuoi.name) + ':</strong> ' +
+          (tp.usable ? '<span class="good">Hợp mệnh</span>' : '<span class="warning">Kỵ (' + tp.hungs.map(function (x) { return esc(x.name); }).join(", ") + ')</span>') +
+        '</div>' +
+        '<div style="font-size:.82rem;margin-bottom:4px;"><strong>• Hung năm ' + esc(dNam.name) + ':</strong> ' +
+          (np.hungs.length ? '<span class="warning">' + np.hungs.map(function (x) { return esc(x.name) + ' (' + esc(x.group) + ')'; }).join(", ") + '</span>' : '<span class="good">Không có</span>') +
+        '</div>' +
+        '<div style="font-size:.82rem;"><strong>• Cát năm ' + esc(dNam.name) + ':</strong> ' +
+          (np.cats.length ? np.cats.map(function (c) { return esc(c.name); }).join(", ") : '<em>Không có</em>') +
+        '</div>' +
+      '</div>';
+    });
+    html += '</div>';
+
+    // KHỐI 4: DIỄN BIẾN 12 THÁNG (TỪ THÁNG DẦN ĐẾN THÁNG SỬU) — XẾP HẠNG THÁNG HUNG NHẤT VS NHẸ HƠN
+    var maxMonths = deep.monthsReport.filter(function (m) { return m.dangerTier === "MAX_DANGER"; });
+    var lighterMonths = deep.monthsReport.filter(function (m) { return m.dangerTier === "MODERATE_DANGER" || m.dangerTier === "CLEAN"; });
+
+    html += '<h4 style="margin-top:14px;">4. Biến Động Hung / Cát Qua 12 Tháng (Tháng Giêng/Dần → Tháng Chạp/Sửu) Tại Cung ' + esc(cungName) + ' — Năm ' + esc(dNam.name) + '</h4>';
+    html += '<div class="nien-khac-banner" style="background:#fff1f2;border-left-color:#9f1239;color:#881337;">' +
+      '<strong>🔥 Tháng Hung Nhất / Nguy hiểm Maximum:</strong> ' +
+      (maxMonths.length ? maxMonths.map(function (m) { return 'Tháng ' + m.thangName + ' (' + m.thangChi + ')'; }).join(", ") : 'Không có') +
+      '<br><strong>⚠️ Các tháng ít Hung hơn (mức độ nhẹ hơn đỉnh điểm):</strong> ' +
+      (lighterMonths.length ? lighterMonths.map(function (m) { return 'Tháng ' + m.thangName + ' (' + m.thangChi + ')'; }).join(", ") : 'Tất cả các tháng đều chịu sát nặng') +
+    '</div>';
+
+    deep.monthsReport.forEach(function (mr) {
+      var cardCls = mr.dangerTier === "MAX_DANGER" ? "max-danger"
+        : (mr.dangerTier === "HIGH_DANGER" ? "high-danger"
+        : (mr.dangerTier === "MODERATE_DANGER" ? "mod-danger" : "clean"));
+
+      html += '<div class="pvtt-m-card ' + cardCls + '">' +
+        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-weight:700;font-size:.92rem;margin-bottom:5px;">' +
+          '<span>Tháng ' + esc(mr.thangName) + ' (Tháng ' + mr.thang + ' — Chi ' + esc(mr.thangChi) + ')</span>' +
+          '<span>' + mr.dangerLabel + '</span>' +
+        '</div>';
+
+      // Chi tiết từng sơn trong tháng này
+      mr.sonMonthList.forEach(function (sm) {
+        var hList = sm.prof.hungs.map(function (x) { return esc(x.tag); });
+        var cList = sm.prof.cats.map(function (x) { return esc(x.name); });
+        html += '<div style="font-size:.82rem;margin-bottom:3px;padding-left:8px;border-left:2px solid rgba(0,0,0,.15);">' +
+          '<strong>Sơn ' + esc(sm.son) + ':</strong> ' +
+          (hList.length ? '<span class="warning">Hung tháng: ' + hList.join(", ") + '</span>' : '<span class="good">Sạch hung tháng</span>') +
+          (cList.length ? ' &nbsp;|&nbsp; <span class="good">Cát tháng: ' + cList.join(", ") + '</span>' : '') +
+        '</div>';
+      });
+
+      html += '</div>';
+    });
+
+    // KHỐI 5: LỜI KHUYÊN CỔ PHÁP (BIẾT ĐỂ TRÁNH, KHÔNG TỰ Ý TRẤN YỂM)
+    html += '<div class="pvtt-wisdom-box">' +
+      '<strong>📜 Nguyên tắc ứng xử cổ pháp:</strong> Dữ liệu trên giúp gia chủ và người xem nắm rõ <strong>chính xác thần sát nào đã hoặc sẽ động chạm</strong> tại Cung <strong>' + esc(cungName) + '</strong> vào thời điểm đã chọn. ' +
+      'Nếu quá khứ đã lỡ động thổ, tu sửa hoặc xây cất phạm vào cung/tháng hung kỵ của bản mệnh và lưu niên, nguyên tắc chuẩn là <strong>biết để giữ tĩnh, kiêng tránh kích hoạt hoặc sử dụng khu vực này</strong> — tuyệt đối không tự ý đập phá cải tạo hay bày biện vật phẩm "trấn yểm" bừa bãi khi chưa chọn được đại cát cục hóa giải.' +
+    '</div>';
+
+    out.innerHTML = html;
+  }
+
+  // ====================== CHẠY LỌC CƠ BẢN & QUÉT ĐA NĂM ======================
   function runPvttAnalysis() {
     var out = document.getElementById("pvttResultContainer");
     var yd = window.TraCuuApp.getYearData() || {};
@@ -511,7 +902,6 @@
       '<span class="warning">⛔ Số Sơn Hung / Cát không địch nổi Hung (đã loại): ' + report.canceledSons.length + ' / 24 sơn</span>' +
       '</div>';
 
-    // PHẦN 1: TỰ ĐỘNG QUÉT CÁC CÁT SƠN CỦA TUỔI QUA NĂM HIỆN HÀNH & 5 NĂM KẾ TIẾP
     html += '<h3 style="margin-top:14px;">1. Quét Tự Động Cát Sơn Của Tuổi ' + esc(report.hoaGiap) + ' Qua Năm ' + startYear + ' &amp; Các Năm Kế Tiếp</h3>';
     if (!report.usableSons.length) {
       html += '<div class="empty-notice">Hoa Giáp này không có sơn nào đạt chuẩn thuần cát nên không thể quét năm thi công.</div>';
@@ -553,7 +943,6 @@
       });
     }
 
-    // PHẦN 2: ĐỐI CHIẾU CHÉO VỚI LỰA CHỌN CỤ THỂ TRÊN FORM CHÍNH (NẾU NGƯỜI DÙNG ĐANG CHỌN)
     var curYearKey = document.getElementById("yearSelect") ? document.getElementById("yearSelect").value : "";
     var curHuong = document.getElementById("huongSelect") ? document.getElementById("huongSelect").value : "";
     var curThang = document.getElementById("thangSelect") ? (parseInt(document.getElementById("thangSelect").value, 10) || 0) : 0;
@@ -589,7 +978,6 @@
       });
     }
 
-    // PHẦN 3: HỒ SƠ CHI TIẾT 24 SƠN CỦA BẢN MỆNH
     html += '<h3 style="margin-top:16px;">3. Hồ Sơ Gốc 24 Sơn Của Tuổi ' + esc(report.hoaGiap) + ' (Cát Sơn Dùng Được: ' + report.usableSons.length + ' / Loại Bỏ: ' + report.canceledSons.length + ')</h3>';
     if (report.usableSons.length) {
       html += '<div class="pvtt-grid">';
