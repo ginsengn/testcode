@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>La Kinh Số - Phái Liên Hoa</title>
+  <!-- Thư viện PDF.js bản ổn định để render vector siêu nét -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #111318;
+      --panel: #1c1f26;
+      --border: #2e3340;
+      --accent: #e05a47;
+      --gold: #eab308;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Thanh điều khiển trên cùng */
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      background: rgba(234, 179, 8, 0.15);
+      color: var(--gold);
+      border: 1px solid rgba(234, 179, 8, 0.4);
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .btn-upload {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-upload:active {
+      opacity: 0.85;
+    }
+
+    /* Thanh công cụ độ số & chế độ */
+    .sub-toolbar {
+      background: #16181f;
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      z-index: 20;
+      flex-wrap: wrap;
+    }
+
+    .degree-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .degree-control input[type="number"] {
+      width: 62px;
+      background: #0d0f13;
+      color: var(--gold);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 4px 6px;
+      font-weight: bold;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .btn-mini {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .btn-mini.active {
+      background: rgba(234, 179, 8, 0.2);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* Khu vực hiển thị La Kinh chính */
+    #viewport {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #1e222b 0%, #0d0f13 100%);
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #mainCanvas {
+      display: block;
+      max-width: none;
+      transform-origin: center center;
+    }
+
+    /* Kính lúp nổi động theo ngón tay */
+    #loupe {
+      position: fixed;
+      width: 196px;
+      height: 196px;
+      border-radius: 50%;
+      border: 3px solid var(--gold);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75), inset 0 0 12px rgba(0,0,0,0.4);
+      pointer-events: none;
+      display: none;
+      overflow: hidden;
+      z-index: 50;
+      background: #fff;
+    }
+
+    #loupeCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Tâm chữ thập trong kính lúp */
+    #loupe::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 24px;
+      height: 24px;
+      transform: translate(-50%, -50%);
+      background:
+        linear-gradient(to right, transparent 47%, rgba(224, 90, 71, 0.85) 48%, rgba(224, 90, 71, 0.85) 52%, transparent 53%),
+        linear-gradient(to bottom, transparent 47%, rgba(224, 90, 71, 0.85) 48%, rgba(224, 90, 71, 0.85) 52%, transparent 53%);
+      pointer-events: none;
+    }
+
+    /* Màn hình hướng dẫn nạp file lúc mới mở */
+    #emptyState {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 10;
+    }
+
+    .drop-box {
+      border: 2px dashed var(--border);
+      background: rgba(28, 31, 38, 0.8);
+      border-radius: 14px;
+      padding: 28px 20px;
+      max-width: 340px;
+    }
+
+    .drop-box h3 {
+      margin: 0 0 8px 0;
+      font-size: 16px;
+      color: var(--gold);
+    }
+
+    .drop-box p {
+      margin: 0 0 16px 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Thanh chọn % Zoom dưới cùng */
+    footer {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      z-index: 20;
+    }
+
+    .zoom-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .zoom-btn {
+      flex: 1;
+      max-width: 72px;
+      padding: 7px 4px;
+      background: #12141a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .zoom-btn.active {
+      background: var(--gold);
+      color: #111;
+      border-color: var(--gold);
+    }
+
+    .mode-btn {
+      padding: 7px 10px;
+      background: #262b36;
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    #loadingOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(13, 15, 19, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 100;
+      font-size: 14px;
+      color: var(--gold);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title-group">
+      <strong style="font-size: 14px;">LA KINH SỐ</strong>
+      <span class="badge">Liên Hoa 36-230mm</span>
+    </div>
+    <label class="btn-upload">
+      📂 Mở PDF La Kinh
+      <input type="file" id="pdfInput" accept="application/pdf" hidden />
+    </label>
+  </header>
+
+  <div class="sub-toolbar" id="subToolbar" style="display:none;">
+    <div class="degree-control">
+      <span>Hướng (°):</span>
+      <input type="number" id="degInput" min="0" max="360" step="0.5" value="0" />
+      <button class="btn-mini" id="btnResetView">Về tâm</button>
+    </div>
+    <div style="display:flex; gap:6px;">
+      <button class="btn-mini active" id="btnCrosshair">Tuyến Chỉ Nam</button>
+      <button class="btn-mini" id="btnPreset105" title="Hướng 105°">105°</button>
+    </div>
+  </div>
+
+  <div id="viewport">
+    <div id="emptyState">
+      <div class="drop-box">
+        <h3>Nạp file PDF La Kinh</h3>
+        <p>Chọn file <b>LAKINH 36-230mm.pdf</b> từ điện thoại hoặc máy tính. Hệ thống sẽ giải mã độ nét cao để soi kính lúp từng tầng phân kim.</p>
+        <label class="btn-upload" style="padding: 10px 18px; font-size: 14px;">
+          Chọn file PDF ngay
+          <input type="file" id="pdfInput2" accept="application/pdf" hidden />
+        </label>
+      </div>
+    </div>
+
+    <canvas id="mainCanvas"></canvas>
+  </div>
+
+  <!-- Kính lúp động theo ngón tay -->
+  <div id="loupe">
+    <canvas id="loupeCanvas" width="392" height="392"></canvas>
+  </div>
+
+  <footer id="footerBar" style="display:none;">
+    <button class="mode-btn active" id="btnModeLoupe">🔍 Kính lúp</button>
+    <div class="zoom-group">
+      <button class="zoom-btn" data-zoom="1.5">150%</button>
+      <button class="zoom-btn active" data-zoom="2.5">250%</button>
+      <button class="zoom-btn" data-zoom="3.5">350%</button>
+      <button class="zoom-btn" data-zoom="5.0">500%</button>
+    </div>
+  </footer>
+
+  <div id="loadingOverlay">
+    <div>⏳ Đang giải mã vector PDF siêu nét...</div>
+    <div style="font-size:12px; color:#9ca3af;">Vui lòng chờ 1–2 giây</div>
+  </div>
+
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    const pdfInput = document.getElementById("pdfInput");
+    const pdfInput2 = document.getElementById("pdfInput2");
+    const emptyState = document.getElementById("emptyState");
+    const loadingOverlay = document.getElementById("loadingOverlay");
+    const subToolbar = document.getElementById("subToolbar");
+    const footerBar = document.getElementById("footerBar");
+
+    const viewport = document.getElementById("viewport");
+    const mainCanvas = document.getElementById("mainCanvas");
+    const mainCtx = mainCanvas.getContext("2d");
+
+    const loupe = document.getElementById("loupe");
+    const loupeCanvas = document.getElementById("loupeCanvas");
+    const loupeCtx = loupeCanvas.getContext("2d");
+
+    const degInput = document.getElementById("degInput");
+    const btnCrosshair = document.getElementById("btnCrosshair");
+    const btnPreset105 = document.getElementById("btnPreset105");
+    const btnResetView = document.getElementById("btnResetView");
+    const btnModeLoupe = document.getElementById("btnModeLoupe");
+    const zoomBtns = document.querySelectorAll(".zoom-btn");
+
+    // Offscreen canvas chứa ảnh PDF render ở độ phân giải cực cao
+    const hdCanvas = document.createElement("canvas");
+    const hdCtx = hdCanvas.getContext("2d");
+
+    let isLoaded = false;
+    let loupeEnabled = true;
+    let showCrosshair = true;
+    let loupeZoom = 2.5;
+    let rotationDeg = 0; // Góc xoay đĩa La Kinh
+
+    // Trạng thái Pan / Zoom toàn màn hình
+    let viewScale = 1;
+    let viewX = 0;
+    let viewY = 0;
+
+    // Biến xử lý cảm ứng
+    let isDragging = false;
+    let lastTouchX = 0;
+    let lastTouchY = 0;
+    let initialPinchDist = 0;
+    let initialPinchScale = 1;
+
+    async function handleFile(file) {
+      if (!file) return;
+      loadingOverlay.style.display = "flex";
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const page = await pdf.getPage(1);
+
+        // Render tỷ lệ 3.5x để đảm bảo chữ Hán nhỏ nhất vẫn sắc nét khi phóng 500%
+        const renderScale = 3.5;
+        const vp = page.getViewport({ scale: renderScale });
+
+        hdCanvas.width = vp.width;
+        hdCanvas.height = vp.height;
+
+        // Nền trắng tinh khiết cho đĩa La Kinh
+        hdCtx.fillStyle = "#ffffff";
+        hdCtx.fillRect(0, 0, hdCanvas.width, hdCanvas.height);
+
+        await page.render({
+          canvasContext: hdCtx,
+          viewport: vp
+        }).promise;
+
+        // Đồng bộ kích thước canvas hiển thị
+        mainCanvas.width = hdCanvas.width;
+        mainCanvas.height = hdCanvas.height;
+
+        isLoaded = true;
+        emptyState.style.display = "none";
+        subToolbar.style.display = "flex";
+        footerBar.style.display = "flex";
+
+        fitToScreen();
+        drawMain();
+      } catch (err) {
+        alert("Không thể đọc file PDF. Vui lòng thử lại: " + err.message);
+      } finally {
+        loadingOverlay.style.display = "none";
+      }
+    }
+
+    pdfInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+    pdfInput2.addEventListener("change", (e) => handleFile(e.target.files[0]));
+
+    function fitToScreen() {
+      if (!isLoaded) return;
+      const rect = viewport.getBoundingClientRect();
+      const padding = 16;
+      const scaleX = (rect.width - padding) / hdCanvas.width;
+      const scaleY = (rect.height - padding) / hdCanvas.height;
+      viewScale = Math.min(scaleX, scaleY);
+      viewX = 0;
+      viewY = 0;
+      updateTransform();
+    }
+
+    function updateTransform() {
+      mainCanvas.style.transform = `translate(${viewX}px, ${viewY}px) scale(${viewScale})`;
+    }
+
+    function drawMain() {
+      if (!isLoaded) return;
+      const w = mainCanvas.width;
+      const h = mainCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+
+      mainCtx.clearRect(0, 0, w, h);
+
+      // 1. Vẽ mâm La Kinh xoay theo góc độ đã chọn
+      mainCtx.save();
+      mainCtx.translate(cx, cy);
+      // Xoay ngược chiều kim đồng hồ để đưa độ số cần xem lên đỉnh trục Chỉ Nam (12h)
+      mainCtx.rotate((-rotationDeg * Math.PI) / 180);
+      mainCtx.drawImage(hdCanvas, -cx, -cy);
+      mainCtx.restore();
+
+      // 2. Vẽ tuyến Chỉ Nam (Tọa - Hướng cố định thẳng đứng 12h - 6h)
+      if (showCrosshair) {
+        mainCtx.save();
+        // Trục dọc chính (Hướng đỏ trên - Tọa xanh dưới)
+        const grad = mainCtx.createLinearGradient(cx, 0, cx, h);
+        grad.addColorStop(0, "rgba(220, 38, 38, 0.92)");
+        grad.addColorStop(0.5, "rgba(220, 38, 38, 0.45)");
+        grad.addColorStop(1, "rgba(37, 99, 235, 0.92)");
+
+        mainCtx.strokeStyle = grad;
+        mainCtx.lineWidth = Math.max(3, w * 0.0016);
+        mainCtx.beginPath();
+        mainCtx.moveTo(cx, 0);
+        mainCtx.lineTo(cx, h);
+        mainCtx.stroke();
+
+        // Trục ngang phụ vuông góc 90 độ
+        mainCtx.strokeStyle = "rgba(220, 38, 38, 0.35)";
+        mainCtx.lineWidth = Math.max(2, w * 0.001);
+        mainCtx.beginPath();
+        mainCtx.moveTo(0, cy);
+        mainCtx.lineTo(w, cy);
+        mainCtx.stroke();
+
+        // Vòng tròn nhỏ khóa tâm Thiên Trì
+        mainCtx.strokeStyle = "#dc2626";
+        mainCtx.lineWidth = 3;
+        mainCtx.beginPath();
+        mainCtx.arc(cx, cy, w * 0.015, 0, Math.PI * 2);
+        mainCtx.stroke();
+        mainCtx.restore();
+      }
+    }
+
+    // Cập nhật kính lúp tại tọa độ màn hình (clientX, clientY)
+    function updateLoupe(clientX, clientY) {
+      if (!isLoaded || !loupeEnabled) return;
+
+      const rect = mainCanvas.getBoundingClientRect();
+      // Tọa độ tương đối trên canvas đã scale
+      const relX = (clientX - rect.left) / rect.width;
+      const relY = (clientY - rect.top) / rect.height;
+
+      if (relX < 0 || relX > 1 || relY < 0 || relY > 1) {
+        loupe.style.display = "none";
+        return;
+      }
+
+      // Hiển thị kính lúp lệch lên trên ngón tay 115px để ngón tay không che chữ
+      const loupeSize = 196;
+      let posX = clientX - loupeSize / 2;
+      let posY = clientY - loupeSize - 36;
+
+      // Nếu chạm sát mép trên màn hình thì tự động lật kính lúp xuống dưới ngón tay
+      if (posY < 54) {
+        posY = clientY + 42;
+      }
+      // Giữ kính lúp không tràn mép trái/phải
+      posX = Math.max(8, Math.min(window.innerWidth - loupeSize - 8, posX));
+
+      loupe.style.left = posX + "px";
+      loupe.style.top = posY + "px";
+      loupe.style.display = "block";
+
+      // Tính vùng cắt từ mainCanvas (đã bao gồm cả góc xoay và đường chỉ nam)
+      const srcX = relX * mainCanvas.width;
+      const srcY = relY * mainCanvas.height;
+
+      const lw = loupeCanvas.width;
+      const lh = loupeCanvas.height;
+      // Kích thước vùng nguồn tỷ lệ nghịch với mức zoom
+      const sampleSize = (loupeSize / viewScale) / loupeZoom;
+
+      loupeCtx.clearRect(0, 0, lw, lh);
+      loupeCtx.fillStyle = "#ffffff";
+      loupeCtx.fillRect(0, 0, lw, lh);
+
+      loupeCtx.drawImage(
+        mainCanvas,
+        srcX - sampleSize / 2,
+        srcY - sampleSize / 2,
+        sampleSize,
+        sampleSize,
+        0,
+        0,
+        lw,
+        lh
+      );
+    }
+
+    function hideLoupe() {
+      loupe.style.display = "none";
+    }
+
+    // Sự kiện Touch trên Smartphone
+    viewport.addEventListener("touchstart", (e) => {
+      if (!isLoaded) return;
+      if (e.touches.length === 1) {
+        const t = e.touches[0];
+        if (loupeEnabled) {
+          updateLoupe(t.clientX, t.clientY);
+        } else {
+          isDragging = true;
+          lastTouchX = t.clientX;
+          lastTouchY = t.clientY;
+        }
+      } else if (e.touches.length === 2) {
+        hideLoupe();
+        isDragging = false;
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        initialPinchDist = Math.hypot(dx, dy);
+        initialPinchScale = viewScale;
+      }
+    }, { passive: false });
+
+    viewport.addEventListener("touchmove", (e) => {
+      if (!isLoaded) return;
+      e.preventDefault();
+      if (e.touches.length === 1) {
+        const t = e.touches[0];
+        if (loupeEnabled) {
+          updateLoupe(t.clientX, t.clientY);
+        } else if (isDragging) {
+          viewX += t.clientX - lastTouchX;
+          viewY += t.clientY - lastTouchY;
+          lastTouchX = t.clientX;
+          lastTouchY = t.clientY;
+          updateTransform();
+        }
+      } else if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy);
+        if (initialPinchDist > 0) {
+          const nextScale = initialPinchScale * (dist / initialPinchDist);
+          viewScale = Math.max(0.15, Math.min(4.0, nextScale));
+          updateTransform();
+        }
+      }
+    }, { passive: false });
+
+    viewport.addEventListener("touchend", () => {
+      isDragging = false;
+      hideLoupe();
+    });
+
+    // Hỗ trợ thêm chuột trên máy tính
+    viewport.addEventListener("mousedown", (e) => {
+      if (!isLoaded) return;
+      if (loupeEnabled) {
+        updateLoupe(e.clientX, e.clientY);
+        isDragging = true;
+      } else {
+        isDragging = true;
+        lastTouchX = e.clientX;
+        lastTouchY = e.clientY;
+      }
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isLoaded || !isDragging) return;
+      if (loupeEnabled) {
+        updateLoupe(e.clientX, e.clientY);
+      } else {
+        viewX += e.clientX - lastTouchX;
+        viewY += e.clientY - lastTouchY;
+        lastTouchX = e.clientX;
+        lastTouchY = e.clientY;
+        updateTransform();
+      }
+    });
+
+    window.addEventListener("mouseup", () => {
+      isDragging = false;
+      hideLoupe();
+    });
+
+    // Chọn mức % Zoom cho kính lúp
+    zoomBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        zoomBtns.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        loupeZoom = parseFloat(btn.dataset.zoom);
+        // Tự động bật chế độ kính lúp nếu đang ở chế độ kéo
+        if (!loupeEnabled) {
+          loupeEnabled = true;
+          btnModeLoupe.classList.add("active");
+          btnModeLoupe.textContent = "🔍 Kính lúp";
+        }
+      });
+    });
+
+    // Chuyển đổi giữa chế độ Kính lúp và Kéo di chuyển đĩa
+    btnModeLoupe.addEventListener("click", () => {
+      loupeEnabled = !loupeEnabled;
+      hideLoupe();
+      if (loupeEnabled) {
+        btnModeLoupe.classList.add("active");
+        btnModeLoupe.textContent = "🔍 Kính lúp";
+      } else {
+        btnModeLoupe.classList.remove("active");
+        btnModeLoupe.textContent = "✋ Di chuyển";
+      }
+    });
+
+    // Nhập độ số xoay mâm La Kinh
+    degInput.addEventListener("input", () => {
+      let val = parseFloat(degInput.value);
+      if (isNaN(val)) val = 0;
+      rotationDeg = val;
+      drawMain();
+    });
+
+    // Bật/tắt đường chỉ nam
+    btnCrosshair.addEventListener("click", () => {
+      showCrosshair = !showCrosshair;
+      btnCrosshair.classList.toggle("active", showCrosshair);
+      drawMain();
+    });
+
+    // Nút test nhanh góc 105 độ (Sơn Ất)
+    btnPreset105.addEventListener("click", () => {
+      rotationDeg = 105;
+      degInput.value = 105;
+      drawMain();
+    });
+
+    // Đưa La Kinh về kích thước chuẩn giữa màn hình
+    btnResetView.addEventListener("click", () => {
+      fitToScreen();
+    });
+
+    window.addEventListener("resize", fitToScreen);
+  </script>
+</body>
+</html>
